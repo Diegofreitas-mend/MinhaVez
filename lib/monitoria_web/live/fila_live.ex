@@ -142,9 +142,7 @@ defmodule MonitoriaWeb.FilaLive do
               <div class="rounded-xl border border-blue-100 bg-blue-50 p-4">
                 <.status_atendimento status={atendimento.status} />
                 <p class="mt-2 wrap-break-word font-semibold">{atendimento.nome}</p>
-                <p class="mt-1 text-sm wrap-break-word whitespace-pre-wrap text-slate-700">
-                  {atendimento.duvida}
-                </p>
+                <p class="texto-duvida mt-1">{atendimento.duvida}</p>
               </div>
               <.button
                 id="concluir-atendimento"
@@ -193,9 +191,7 @@ defmodule MonitoriaWeb.FilaLive do
                     <p class="wrap-break-word font-semibold">{atendimento.nome}</p>
                     <.status_atendimento status={atendimento.status} />
                   </div>
-                  <p class="mt-1 text-sm wrap-break-word whitespace-pre-wrap text-slate-700">
-                    {atendimento.duvida}
-                  </p>
+                  <p class="texto-duvida mt-1">{atendimento.duvida}</p>
                 </div>
               </li>
             </ol>

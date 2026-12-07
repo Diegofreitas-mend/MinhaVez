@@ -21,7 +21,7 @@ defmodule MonitoriaWeb.Layouts do
           <.link navigate={~p"/fila"} aria-current={@pagina == :fila && "page"} class="link-menu">
             Fila
           </.link>
-          <.link navigate={~p"/regras"} aria-current={@pagina == :regras && "page"} class="link-menu">
+          <.link href={~p"/regras"} aria-current={@pagina == :regras && "page"} class="link-menu">
             Regras
           </.link>
           <.link
