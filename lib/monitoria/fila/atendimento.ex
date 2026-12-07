@@ -26,7 +26,8 @@ defmodule Monitoria.Fila.Atendimento do
   @doc false
   def changeset_status(atendimento, status) do
     atendimento
-    |> cast(%{status: status}, [:status], force_changes: true)
+    |> change()
+    |> force_change(:status, status)
     |> validate_required([:status], message: "o status é obrigatório")
     |> validate_inclusion(:status, @status_validos, message: "status inválido")
   end
