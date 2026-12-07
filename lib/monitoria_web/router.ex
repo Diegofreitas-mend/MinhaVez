@@ -17,7 +17,9 @@ defmodule MonitoriaWeb.Router do
   scope "/", MonitoriaWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    get "/", PageController, :inicio
+    get "/regras", PageController, :regras
+    live "/fila", FilaLive
   end
 
   # Other scopes may use custom stacks.

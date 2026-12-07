@@ -23,6 +23,14 @@ end
 config :monitoria, MonitoriaWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+if config_env() in [:dev, :test] do
+  config :monitoria, Monitoria.Repo,
+    username: System.get_env("MYSQL_USER", "root"),
+    password: System.get_env("MYSQL_PASSWORD", ""),
+    hostname: System.get_env("MYSQL_HOST", "127.0.0.1"),
+    port: String.to_integer(System.get_env("MYSQL_PORT", "3306"))
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :monitoria, MonitoriaWeb.Endpoint,

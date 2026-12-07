@@ -1,0 +1,13 @@
+<Layouts.app flash={@flash} pagina={:regras}>
+  <section class="mx-auto max-w-2xl">
+    <h1 class="titulo-pagina">Regras da monitoria</h1>
+    <ol id="regras-monitoria" class="painel mt-6 list-decimal space-y-4 pl-11">
+      <li :for={regra <- @regras} class="pl-2 marker:font-semibold marker:text-primary">
+        {regra}
+      </li>
+    </ol>
+    <.button navigate={~p"/fila"} variant="primary" class="mt-6">
+      Ir para a fila
+    </.button>
+  </section>
+</Layouts.app>

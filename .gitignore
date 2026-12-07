@@ -35,3 +35,8 @@ monitoria-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Configurações locais e credenciais
+/.env
+/.env.*
+/config/*.secret.exs
