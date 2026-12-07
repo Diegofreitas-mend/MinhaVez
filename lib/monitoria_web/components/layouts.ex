@@ -21,20 +21,6 @@ defmodule MonitoriaWeb.Layouts do
           <.link navigate={~p"/fila"} aria-current={@pagina == :fila && "page"} class="link-menu">
             Fila
           </.link>
-          <.link
-            href={if @pagina == :fila, do: "#regras-inicio", else: ~p"/regras"}
-            aria-current={@pagina == :regras && "page"}
-            class="link-menu"
-          >
-            Regras
-          </.link>
-          <.link
-            href={if @pagina == :fila, do: "#atendimentos-inicio", else: ~p"/atendimentos"}
-            aria-current={@pagina == :atendimentos && "page"}
-            class="link-menu"
-          >
-            Atendimentos
-          </.link>
         </nav>
       </div>
     </header>

@@ -21,8 +21,9 @@ defmodule MonitoriaWeb.FilaLiveTest do
   test "exibe regras e ações de atendimento na tela inicial", %{conn: conn} do
     {:ok, aba, _html} = live(conn, ~p"/fila")
 
-    assert has_element?(aba, "nav a[href='#regras-inicio']", "Regras")
-    assert has_element?(aba, "nav a[href='#atendimentos-inicio']", "Atendimentos")
+    assert has_element?(aba, "nav a[href='/fila']", "Fila")
+    refute has_element?(aba, "nav a", "Regras")
+    refute has_element?(aba, "nav a", "Atendimentos")
     assert has_element?(aba, "#regras-inicio li:nth-child(3)", "Aguarde sua vez.")
     assert has_element?(aba, "#atendimentos-inicio", "Nenhum atendimento cadastrado.")
 

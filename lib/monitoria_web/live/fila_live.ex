@@ -124,35 +124,26 @@ defmodule MonitoriaWeb.FilaLive do
         </div>
       </dl>
 
-      <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)]">
-        <div class="grid min-w-0 gap-5">
-          <section class="painel" aria-labelledby="titulo-entrada">
-            <h2 id="titulo-entrada" class="text-xl font-semibold">Entrar na fila</h2>
-            <.form
-              for={@formulario}
-              id="formulario-fila"
-              phx-change="validar"
-              phx-submit="entrar_na_fila"
-              class="mt-4"
-            >
-              <.input field={@formulario[:nome]} type="text" label="Seu nome" autocomplete="name" />
-              <.input field={@formulario[:duvida]} type="textarea" label="Sua dúvida" rows="4" />
-              <p class="-mt-1 mb-4 text-xs text-slate-600">Até 280 caracteres.</p>
-              <.button type="submit" variant="primary" phx-disable-with="Entrando…">
-                Entrar na fila
-              </.button>
-            </.form>
-          </section>
+      <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)]">
+        <section class="painel self-start" aria-labelledby="titulo-entrada">
+          <h2 id="titulo-entrada" class="text-xl font-semibold">Entrar na fila</h2>
+          <.form
+            for={@formulario}
+            id="formulario-fila"
+            phx-change="validar"
+            phx-submit="entrar_na_fila"
+            class="mt-4"
+          >
+            <.input field={@formulario[:nome]} type="text" label="Seu nome" autocomplete="name" />
+            <.input field={@formulario[:duvida]} type="textarea" label="Sua dúvida" rows="4" />
+            <p class="-mt-1 mb-4 text-xs text-slate-600">Até 280 caracteres.</p>
+            <.button type="submit" variant="primary" phx-disable-with="Entrando…">
+              Entrar na fila
+            </.button>
+          </.form>
+        </section>
 
-          <section id="regras-inicio" class="painel" aria-labelledby="titulo-regras-inicio">
-            <h2 id="titulo-regras-inicio" class="text-xl font-semibold">Regras da monitoria</h2>
-            <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
-              <li :for={regra <- @regras}>{regra}</li>
-            </ol>
-          </section>
-        </div>
-
-        <div class="grid min-w-0 gap-5">
+        <div class="grid min-w-0 gap-5 lg:grid-rows-[auto_1fr]">
           <section id="atendimento-atual" class="painel" aria-labelledby="titulo-atual">
             <h2 id="titulo-atual" class="text-xl font-semibold">Atendimento em andamento</h2>
             <p :if={is_nil(@fila.em_atendimento)} class="mt-3 text-sm text-slate-600">
@@ -218,6 +209,13 @@ defmodule MonitoriaWeb.FilaLive do
           </section>
         </div>
       </div>
+
+      <section id="regras-inicio" class="painel mt-5" aria-labelledby="titulo-regras-inicio">
+        <h2 id="titulo-regras-inicio" class="text-xl font-semibold">Regras da monitoria</h2>
+        <ol class="mt-3 grid list-decimal gap-2 pl-5 text-sm text-slate-700 md:grid-cols-3 md:gap-8">
+          <li :for={regra <- @regras} class="pl-1">{regra}</li>
+        </ol>
+      </section>
 
       <section
         id="atendimentos-inicio"
