@@ -1,104 +1,148 @@
 defmodule Monitoria.Fila do
-  @moduledoc """
-  The Fila context.
-  """
+  @moduledoc "Gerencia os atendimentos e publica as alterações da fila."
 
-  import Ecto.Query, warn: false
+  import Ecto.Query
+  alias Monitoria.Fila.Atendimento
   alias Monitoria.Repo
 
-  alias Monitoria.Fila.Atendimento
+  @topico "fila"
+  @maior_id 9_223_372_036_854_775_807
 
-  @doc """
-  Returns the list of atendimentos.
-
-  ## Examples
-
-      iex> list_atendimentos()
-      [%Atendimento{}, ...]
-
-  """
-  def list_atendimentos do
-    Repo.all(Atendimento)
+  def listar_atendimentos do
+    Atendimento
+    |> order_by(asc: :inserted_at, asc: :id)
+    |> Repo.all()
   end
 
-  @doc """
-  Gets a single atendimento.
+  def buscar_atendimento(id) when is_binary(id) do
+    case Integer.parse(id) do
+      {numero, ""} -> buscar_atendimento(numero)
+      _ -> {:error, :nao_encontrado}
+    end
+  end
 
-  Raises `Ecto.NoResultsError` if the Atendimento does not exist.
+  def buscar_atendimento(id) when is_integer(id) and id > 0 and id <= @maior_id do
+    case Repo.get(Atendimento, id) do
+      nil -> {:error, :nao_encontrado}
+      atendimento -> {:ok, atendimento}
+    end
+  end
 
-  ## Examples
+  def buscar_atendimento(_id), do: {:error, :nao_encontrado}
 
-      iex> get_atendimento!(123)
+  def validar_atendimento(atendimento, parametros \\ %{}) do
+    Atendimento.changeset(atendimento, parametros)
+  end
+
+  def criar_atendimento(parametros) do
+    alterar_fila(fn ->
       %Atendimento{}
-
-      iex> get_atendimento!(456)
-      ** (Ecto.NoResultsError)
-
-  """
-  def get_atendimento!(id), do: Repo.get!(Atendimento, id)
-
-  @doc """
-  Creates a atendimento.
-
-  ## Examples
-
-      iex> create_atendimento(%{field: value})
-      {:ok, %Atendimento{}}
-
-      iex> create_atendimento(%{field: bad_value})
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def create_atendimento(attrs) do
-    %Atendimento{}
-    |> Atendimento.changeset(attrs)
-    |> Repo.insert()
+      |> Atendimento.changeset(parametros)
+      |> Repo.insert()
+    end)
   end
 
-  @doc """
-  Updates a atendimento.
+  def atualizar_atendimento(%Atendimento{id: id}, parametros) do
+    alterar_fila(fn ->
+      with {:ok, atendimento} <- buscar_atendimento(id) do
+        atendimento
+        |> Atendimento.changeset(parametros)
+        |> Repo.update()
+      end
+    end)
+  end
 
-  ## Examples
+  def excluir_atendimento(%Atendimento{id: id}) do
+    alterar_fila(fn ->
+      with {:ok, atendimento} <- buscar_atendimento(id) do
+        Repo.delete(atendimento)
+      end
+    end)
+  end
 
-      iex> update_atendimento(atendimento, %{field: new_value})
-      {:ok, %Atendimento{}}
+  def consultar_fila do
+    {aguardando, em_atendimento} =
+      Atendimento
+      |> where([atendimento], atendimento.status in ["aguardando", "em_atendimento"])
+      |> order_by(asc: :inserted_at, asc: :id)
+      |> Repo.all()
+      |> Enum.split_with(&(&1.status == "aguardando"))
 
-      iex> update_atendimento(atendimento, %{field: bad_value})
-      {:error, %Ecto.Changeset{}}
+    %{
+      aguardando: aguardando,
+      em_atendimento: List.first(em_atendimento),
+      total_aguardando: length(aguardando),
+      total_em_atendimento: length(em_atendimento)
+    }
+  end
 
-  """
-  def update_atendimento(%Atendimento{} = atendimento, attrs) do
+  def chamar_proximo do
+    alterar_fila(fn ->
+      case Repo.exists?(where(Atendimento, status: "em_atendimento")) do
+        true ->
+          {:error, :atendimento_em_andamento}
+
+        false ->
+          Atendimento
+          |> where(status: "aguardando")
+          |> order_by(asc: :inserted_at, asc: :id)
+          |> limit(1)
+          |> Repo.one()
+          |> chamar()
+      end
+    end)
+  end
+
+  def concluir_atendimento(id) do
+    alterar_fila(fn ->
+      case buscar_atendimento(id) do
+        {:ok, %Atendimento{status: "em_atendimento"} = atendimento} ->
+          gravar_status(atendimento, "concluido")
+
+        {:ok, %Atendimento{}} ->
+          {:error, :transicao_invalida}
+
+        {:error, motivo} ->
+          {:error, motivo}
+      end
+    end)
+  end
+
+  def inscrever do
+    Phoenix.PubSub.subscribe(Monitoria.PubSub, @topico)
+  end
+
+  defp chamar(%Atendimento{status: "aguardando"} = atendimento) do
+    gravar_status(atendimento, "em_atendimento")
+  end
+
+  defp chamar(nil), do: {:error, :fila_vazia}
+
+  defp gravar_status(atendimento, status) do
     atendimento
-    |> Atendimento.changeset(attrs)
+    |> Atendimento.changeset_status(status)
     |> Repo.update()
   end
 
-  @doc """
-  Deletes a atendimento.
+  defp alterar_fila(operacao) do
+    Repo.transact(fn ->
+      # Todas as alterações adquirem esta trava antes de consultar a fila.
+      from(controle in "controle_fila",
+        where: controle.id == 1,
+        select: controle.id,
+        lock: "FOR UPDATE"
+      )
+      |> Repo.one!()
 
-  ## Examples
-
-      iex> delete_atendimento(atendimento)
-      {:ok, %Atendimento{}}
-
-      iex> delete_atendimento(atendimento)
-      {:error, %Ecto.Changeset{}}
-
-  """
-  def delete_atendimento(%Atendimento{} = atendimento) do
-    Repo.delete(atendimento)
+      operacao.()
+    end)
+    |> transmitir()
   end
 
-  @doc """
-  Returns an `%Ecto.Changeset{}` for tracking atendimento changes.
-
-  ## Examples
-
-      iex> change_atendimento(atendimento)
-      %Ecto.Changeset{data: %Atendimento{}}
-
-  """
-  def change_atendimento(%Atendimento{} = atendimento, attrs \\ %{}) do
-    Atendimento.changeset(atendimento, attrs)
+  defp transmitir({:ok, _atendimento} = resultado) do
+    Phoenix.PubSub.broadcast(Monitoria.PubSub, @topico, :fila_atualizada)
+    resultado
   end
+
+  defp transmitir({:error, _motivo} = erro), do: erro
 end
