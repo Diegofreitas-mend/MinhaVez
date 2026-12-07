@@ -4,119 +4,142 @@ defmodule MonitoriaWeb.AtendimentoLiveTest do
   import Phoenix.LiveViewTest
   import Monitoria.FilaFixtures
 
-  @create_attrs %{nome: "some nome", duvida: "some duvida"}
-  @update_attrs %{nome: "some updated nome", duvida: "some updated duvida"}
-  @invalid_attrs %{nome: nil, duvida: nil}
-  defp create_atendimento(_) do
-    atendimento = atendimento_fixture()
+  @parametros_novos %{nome: "Ana Maria", duvida: "Dúvida nova"}
+  @parametros_editados %{nome: "Ana Paula", duvida: "Dúvida revisada"}
+  @parametros_invalidos %{nome: nil, duvida: nil}
+  defp preparar_atendimento(_) do
+    atendimento = atendimento_de_teste()
 
     %{atendimento: atendimento}
   end
 
-  describe "Index" do
-    setup [:create_atendimento]
+  describe "Listagem" do
+    setup [:preparar_atendimento]
 
-    test "lists all atendimentos", %{conn: conn, atendimento: atendimento} do
-      {:ok, _index_live, html} = live(conn, ~p"/atendimentos")
+    test "lista todos os atendimentos", %{conn: conn, atendimento: atendimento} do
+      {:ok, _listagem, html} = live(conn, ~p"/atendimentos")
 
-      assert html =~ "Listing Atendimentos"
+      assert html =~ "Atendimentos"
       assert html =~ atendimento.nome
     end
 
-    test "saves new atendimento", %{conn: conn} do
-      {:ok, index_live, _html} = live(conn, ~p"/atendimentos")
+    test "cadastra um atendimento", %{conn: conn} do
+      {:ok, listagem, _html} = live(conn, ~p"/atendimentos")
 
-      assert {:ok, form_live, _} =
-               index_live
-               |> element("a", "New Atendimento")
+      assert {:ok, formulario, _} =
+               listagem
+               |> element("a", "Novo atendimento")
                |> render_click()
                |> follow_redirect(conn, ~p"/atendimentos/new")
 
-      assert render(form_live) =~ "New Atendimento"
+      assert render(formulario) =~ "Novo atendimento"
 
-      assert form_live
-             |> form("#atendimento-form", atendimento: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
+      assert formulario
+             |> form("#atendimento-form", atendimento: @parametros_invalidos)
+             |> render_change() =~ "preencha este campo"
 
-      assert {:ok, index_live, _html} =
-               form_live
-               |> form("#atendimento-form", atendimento: @create_attrs)
+      assert {:ok, listagem, _html} =
+               formulario
+               |> form("#atendimento-form", atendimento: @parametros_novos)
                |> render_submit()
                |> follow_redirect(conn, ~p"/atendimentos")
 
-      html = render(index_live)
-      assert html =~ "Atendimento created successfully"
-      assert html =~ "some nome"
+      html = render(listagem)
+      assert html =~ "Atendimento cadastrado."
+      assert html =~ "Ana Maria"
     end
 
-    test "updates atendimento in listing", %{conn: conn, atendimento: atendimento} do
-      {:ok, index_live, _html} = live(conn, ~p"/atendimentos")
+    test "edita a partir da listagem", %{conn: conn, atendimento: atendimento} do
+      {:ok, listagem, _html} = live(conn, ~p"/atendimentos")
 
-      assert {:ok, form_live, _html} =
-               index_live
-               |> element("#atendimentos-#{atendimento.id} a", "Edit")
+      assert {:ok, formulario, _html} =
+               listagem
+               |> element("#atendimentos-#{atendimento.id} a", "Editar")
                |> render_click()
                |> follow_redirect(conn, ~p"/atendimentos/#{atendimento}/edit")
 
-      assert render(form_live) =~ "Edit Atendimento"
+      assert render(formulario) =~ "Editar atendimento"
 
-      assert form_live
-             |> form("#atendimento-form", atendimento: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
+      assert formulario
+             |> form("#atendimento-form", atendimento: @parametros_invalidos)
+             |> render_change() =~ "preencha este campo"
 
-      assert {:ok, index_live, _html} =
-               form_live
-               |> form("#atendimento-form", atendimento: @update_attrs)
+      assert {:ok, listagem, _html} =
+               formulario
+               |> form("#atendimento-form", atendimento: @parametros_editados)
                |> render_submit()
                |> follow_redirect(conn, ~p"/atendimentos")
 
-      html = render(index_live)
-      assert html =~ "Atendimento updated successfully"
-      assert html =~ "some updated nome"
+      html = render(listagem)
+      assert html =~ "Atendimento atualizado."
+      assert html =~ "Ana Paula"
     end
 
-    test "deletes atendimento in listing", %{conn: conn, atendimento: atendimento} do
-      {:ok, index_live, _html} = live(conn, ~p"/atendimentos")
+    test "exclui a partir da listagem", %{conn: conn, atendimento: atendimento} do
+      {:ok, listagem, _html} = live(conn, ~p"/atendimentos")
 
-      assert index_live |> element("#atendimentos-#{atendimento.id} a", "Delete") |> render_click()
-      refute has_element?(index_live, "#atendimentos-#{atendimento.id}")
+      assert listagem
+             |> element("#atendimentos-#{atendimento.id} button", "Excluir")
+             |> render_click()
+
+      refute has_element?(listagem, "#atendimentos-#{atendimento.id}")
     end
   end
 
-  describe "Show" do
-    setup [:create_atendimento]
+  describe "Detalhes" do
+    setup [:preparar_atendimento]
 
-    test "displays atendimento", %{conn: conn, atendimento: atendimento} do
-      {:ok, _show_live, html} = live(conn, ~p"/atendimentos/#{atendimento}")
+    test "exibe o detalhe do atendimento", %{conn: conn, atendimento: atendimento} do
+      {:ok, _detalhes, html} = live(conn, ~p"/atendimentos/#{atendimento}")
 
-      assert html =~ "Show Atendimento"
+      assert html =~ "Detalhes do atendimento"
       assert html =~ atendimento.nome
     end
 
-    test "updates atendimento and returns to show", %{conn: conn, atendimento: atendimento} do
-      {:ok, show_live, _html} = live(conn, ~p"/atendimentos/#{atendimento}")
+    test "edita e retorna aos detalhes", %{conn: conn, atendimento: atendimento} do
+      {:ok, detalhes, _html} = live(conn, ~p"/atendimentos/#{atendimento}")
 
-      assert {:ok, form_live, _} =
-               show_live
-               |> element("a", "Edit")
+      assert {:ok, formulario, _} =
+               detalhes
+               |> element("a", "Editar atendimento")
                |> render_click()
-               |> follow_redirect(conn, ~p"/atendimentos/#{atendimento}/edit?return_to=show")
+               |> follow_redirect(conn, ~p"/atendimentos/#{atendimento}/edit?voltar=detalhes")
 
-      assert render(form_live) =~ "Edit Atendimento"
+      assert render(formulario) =~ "Editar atendimento"
 
-      assert form_live
-             |> form("#atendimento-form", atendimento: @invalid_attrs)
-             |> render_change() =~ "can&#39;t be blank"
+      assert formulario
+             |> form("#atendimento-form", atendimento: @parametros_invalidos)
+             |> render_change() =~ "preencha este campo"
 
-      assert {:ok, show_live, _html} =
-               form_live
-               |> form("#atendimento-form", atendimento: @update_attrs)
+      assert {:ok, detalhes, _html} =
+               formulario
+               |> form("#atendimento-form", atendimento: @parametros_editados)
                |> render_submit()
                |> follow_redirect(conn, ~p"/atendimentos/#{atendimento}")
 
-      html = render(show_live)
-      assert html =~ "Atendimento updated successfully"
-      assert html =~ "some updated nome"
+      html = render(detalhes)
+      assert html =~ "Atendimento atualizado."
+      assert html =~ "Ana Paula"
     end
+  end
+
+  test "redireciona tentativas de ver e editar registros inexistentes", %{conn: conn} do
+    for caminho <- [~p"/atendimentos/0", ~p"/atendimentos/0/edit"] do
+      assert {:error, {:redirect, %{to: destino, flash: flash}}} = live(conn, caminho)
+      assert destino == ~p"/atendimentos"
+      assert flash["error"] == "Atendimento não encontrado."
+    end
+  end
+
+  test "trata a exclusão concorrente de um registro que estava listado", %{conn: conn} do
+    atendimento = atendimento_de_teste()
+    {:ok, listagem, _html} = live(conn, ~p"/atendimentos")
+    assert {:ok, _} = Monitoria.Fila.excluir_atendimento(atendimento)
+
+    assert listagem
+           |> element("#atendimentos-#{atendimento.id} button", "Excluir")
+           |> render_click() =~ "Atendimento não encontrado."
+
+    refute has_element?(listagem, "#atendimentos-#{atendimento.id}")
   end
 end

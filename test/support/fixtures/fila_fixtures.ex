@@ -1,20 +1,19 @@
 defmodule Monitoria.FilaFixtures do
   @moduledoc """
-  This module defines test helpers for creating
-  entities via the `Monitoria.Fila` context.
+  Apoio para criar atendimentos de teste via contexto.
   """
 
   @doc """
-  Generate a atendimento.
+  Cria um atendimento com dados válidos de exemplo.
   """
-  def atendimento_fixture(attrs \\ %{}) do
+  def atendimento_de_teste(parametros \\ %{}) do
     {:ok, atendimento} =
-      attrs
+      parametros
       |> Enum.into(%{
-        duvida: "some duvida",
-        nome: "some nome"
+        duvida: "Como usar o Ecto?",
+        nome: "Ana Clara"
       })
-      |> Monitoria.Fila.create_atendimento()
+      |> Monitoria.Fila.criar_atendimento()
 
     atendimento
   end

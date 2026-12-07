@@ -8,54 +8,59 @@ defmodule Monitoria.FilaTest do
 
     import Monitoria.FilaFixtures
 
-    @invalid_attrs %{nome: nil, duvida: nil}
+    @parametros_invalidos %{nome: nil, duvida: nil}
 
-    test "list_atendimentos/0 returns all atendimentos" do
-      atendimento = atendimento_fixture()
-      assert Fila.list_atendimentos() == [atendimento]
+    test "listar_atendimentos/0 retorna os registros" do
+      atendimento = atendimento_de_teste()
+      assert Fila.listar_atendimentos() == [atendimento]
     end
 
-    test "get_atendimento!/1 returns the atendimento with given id" do
-      atendimento = atendimento_fixture()
-      assert Fila.get_atendimento!(atendimento.id) == atendimento
+    test "buscar_atendimento/1 retorna o registro pelo identificador" do
+      atendimento = atendimento_de_teste()
+      assert Fila.buscar_atendimento(atendimento.id) == {:ok, atendimento}
     end
 
-    test "create_atendimento/1 with valid data creates a atendimento" do
-      valid_attrs = %{nome: "some nome", duvida: "some duvida"}
+    test "criar_atendimento/1 salva dados válidos" do
+      parametros_validos = %{nome: "Ana Clara", duvida: "Uma dúvida"}
 
-      assert {:ok, %Atendimento{} = atendimento} = Fila.create_atendimento(valid_attrs)
-      assert atendimento.nome == "some nome"
-      assert atendimento.duvida == "some duvida"
+      assert {:ok, %Atendimento{} = atendimento} = Fila.criar_atendimento(parametros_validos)
+      assert atendimento.nome == "Ana Clara"
+      assert atendimento.duvida == "Uma dúvida"
     end
 
-    test "create_atendimento/1 with invalid data returns error changeset" do
-      assert {:error, %Ecto.Changeset{}} = Fila.create_atendimento(@invalid_attrs)
+    test "criar_atendimento/1 retorna changeset para dados inválidos" do
+      assert {:error, %Ecto.Changeset{}} = Fila.criar_atendimento(@parametros_invalidos)
     end
 
-    test "update_atendimento/2 with valid data updates the atendimento" do
-      atendimento = atendimento_fixture()
-      update_attrs = %{nome: "some updated nome", duvida: "some updated duvida"}
+    test "atualizar_atendimento/2 grava dados válidos" do
+      atendimento = atendimento_de_teste()
+      novos_parametros = %{nome: "Ana Paula", duvida: "Dúvida revisada"}
 
-      assert {:ok, %Atendimento{} = atendimento} = Fila.update_atendimento(atendimento, update_attrs)
-      assert atendimento.nome == "some updated nome"
-      assert atendimento.duvida == "some updated duvida"
+      assert {:ok, %Atendimento{} = atendimento} =
+               Fila.atualizar_atendimento(atendimento, novos_parametros)
+
+      assert atendimento.nome == "Ana Paula"
+      assert atendimento.duvida == "Dúvida revisada"
     end
 
-    test "update_atendimento/2 with invalid data returns error changeset" do
-      atendimento = atendimento_fixture()
-      assert {:error, %Ecto.Changeset{}} = Fila.update_atendimento(atendimento, @invalid_attrs)
-      assert atendimento == Fila.get_atendimento!(atendimento.id)
+    test "atualizar_atendimento/2 retorna changeset para dados inválidos" do
+      atendimento = atendimento_de_teste()
+
+      assert {:error, %Ecto.Changeset{}} =
+               Fila.atualizar_atendimento(atendimento, @parametros_invalidos)
+
+      assert {:ok, ^atendimento} = Fila.buscar_atendimento(atendimento.id)
     end
 
-    test "delete_atendimento/1 deletes the atendimento" do
-      atendimento = atendimento_fixture()
-      assert {:ok, %Atendimento{}} = Fila.delete_atendimento(atendimento)
-      assert_raise Ecto.NoResultsError, fn -> Fila.get_atendimento!(atendimento.id) end
+    test "excluir_atendimento/1 apaga o registro" do
+      atendimento = atendimento_de_teste()
+      assert {:ok, %Atendimento{}} = Fila.excluir_atendimento(atendimento)
+      assert {:error, :nao_encontrado} = Fila.buscar_atendimento(atendimento.id)
     end
 
-    test "change_atendimento/1 returns a atendimento changeset" do
-      atendimento = atendimento_fixture()
-      assert %Ecto.Changeset{} = Fila.change_atendimento(atendimento)
+    test "validar_atendimento/1 prepara o changeset" do
+      atendimento = atendimento_de_teste()
+      assert %Ecto.Changeset{} = Fila.validar_atendimento(atendimento)
     end
   end
 end
