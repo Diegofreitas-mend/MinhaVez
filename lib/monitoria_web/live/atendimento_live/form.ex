@@ -7,89 +7,100 @@ defmodule MonitoriaWeb.AtendimentoLive.Form do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash}>
-      <.header>
-        {@page_title}
-        <:subtitle>Use this form to manage atendimento records in your database.</:subtitle>
-      </.header>
-
-      <.form for={@form} id="atendimento-form" phx-change="validate" phx-submit="save">
-        <.input field={@form[:nome]} type="text" label="Nome" />
-        <.input field={@form[:duvida]} type="textarea" label="Duvida" />
-        <footer>
-          <.button phx-disable-with="Saving..." variant="primary">Save Atendimento</.button>
-          <.button navigate={return_path(@return_to, @atendimento)}>Cancel</.button>
-        </footer>
-      </.form>
+    <Layouts.app flash={@flash} pagina={:atendimentos}>
+      <section class="mx-auto max-w-2xl">
+        <h1 class="titulo-pagina">{@page_title}</h1>
+        <.form
+          for={@formulario}
+          id="atendimento-form"
+          phx-change="validar"
+          phx-submit="salvar"
+          class="painel mt-6"
+        >
+          <.input field={@formulario[:nome]} type="text" label="Nome" autocomplete="name" />
+          <.input field={@formulario[:duvida]} type="textarea" label="Dúvida" rows="4" />
+          <p class="-mt-1 mb-4 text-xs text-slate-600">Até 280 caracteres.</p>
+          <footer class="flex flex-wrap gap-2">
+            <.button phx-disable-with="Salvando…" variant="primary">Salvar atendimento</.button>
+            <.button navigate={@destino}>Cancelar</.button>
+          </footer>
+        </.form>
+      </section>
     </Layouts.app>
     """
   end
 
   @impl true
   def mount(params, _session, socket) do
-    {:ok,
-     socket
-     |> assign(:return_to, return_to(params["return_to"]))
-     |> apply_action(socket.assigns.live_action, params)}
+    {:ok, preparar_formulario(socket, socket.assigns.live_action, params)}
   end
 
-  defp return_to("show"), do: "show"
-  defp return_to(_), do: "index"
+  defp preparar_formulario(socket, :edit, %{"id" => id} = parametros) do
+    case Fila.buscar_atendimento(id) do
+      {:ok, atendimento} ->
+        socket
+        |> assign(:page_title, "Editar atendimento")
+        |> assign(:destino, caminho_volta(parametros["voltar"], atendimento))
+        |> preencher_formulario(atendimento)
 
-  defp apply_action(socket, :edit, %{"id" => id}) do
-    atendimento = Fila.get_atendimento!(id)
-
-    socket
-    |> assign(:page_title, "Edit Atendimento")
-    |> assign(:atendimento, atendimento)
-    |> assign(:form, to_form(Fila.change_atendimento(atendimento)))
+      {:error, :nao_encontrado} ->
+        socket
+        |> put_flash(:error, "Atendimento não encontrado.")
+        |> redirect(to: ~p"/atendimentos")
+    end
   end
 
-  defp apply_action(socket, :new, _params) do
-    atendimento = %Atendimento{}
-
+  defp preparar_formulario(socket, :new, _params) do
     socket
-    |> assign(:page_title, "New Atendimento")
-    |> assign(:atendimento, atendimento)
-    |> assign(:form, to_form(Fila.change_atendimento(atendimento)))
+    |> assign(:page_title, "Novo atendimento")
+    |> assign(:destino, ~p"/atendimentos")
+    |> preencher_formulario(%Atendimento{})
+  end
+
+  defp preencher_formulario(socket, atendimento) do
+    formulario = atendimento |> Fila.validar_atendimento() |> to_form()
+    assign(socket, atendimento: atendimento, formulario: formulario)
   end
 
   @impl true
-  def handle_event("validate", %{"atendimento" => atendimento_params}, socket) do
-    changeset = Fila.change_atendimento(socket.assigns.atendimento, atendimento_params)
-    {:noreply, assign(socket, form: to_form(changeset, action: :validate))}
+  def handle_event("validar", %{"atendimento" => parametros}, socket) do
+    formulario =
+      socket.assigns.atendimento
+      |> Fila.validar_atendimento(parametros)
+      |> to_form(action: :validate)
+
+    {:noreply, assign(socket, :formulario, formulario)}
   end
 
-  def handle_event("save", %{"atendimento" => atendimento_params}, socket) do
-    save_atendimento(socket, socket.assigns.live_action, atendimento_params)
-  end
+  def handle_event("salvar", %{"atendimento" => parametros}, socket) do
+    case socket.assigns.live_action do
+      :new ->
+        informar_resultado(socket, Fila.criar_atendimento(parametros), "Atendimento cadastrado.")
 
-  defp save_atendimento(socket, :edit, atendimento_params) do
-    case Fila.update_atendimento(socket.assigns.atendimento, atendimento_params) do
-      {:ok, atendimento} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, "Atendimento updated successfully")
-         |> push_navigate(to: return_path(socket.assigns.return_to, atendimento))}
-
-      {:error, %Ecto.Changeset{} = changeset} ->
-        {:noreply, assign(socket, form: to_form(changeset))}
+      :edit ->
+        resultado = Fila.atualizar_atendimento(socket.assigns.atendimento, parametros)
+        informar_resultado(socket, resultado, "Atendimento atualizado.")
     end
   end
 
-  defp save_atendimento(socket, :new, atendimento_params) do
-    case Fila.create_atendimento(atendimento_params) do
-      {:ok, atendimento} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, "Atendimento created successfully")
-         |> push_navigate(to: return_path(socket.assigns.return_to, atendimento))}
-
-      {:error, %Ecto.Changeset{} = changeset} ->
-        {:noreply, assign(socket, form: to_form(changeset))}
-    end
+  defp informar_resultado(socket, {:ok, _atendimento}, mensagem) do
+    {:noreply,
+     socket
+     |> put_flash(:info, mensagem)
+     |> push_navigate(to: socket.assigns.destino)}
   end
 
-  defp return_path("index", _atendimento), do: ~p"/atendimentos"
-  defp return_path("show", atendimento), do: ~p"/atendimentos/#{atendimento}"
+  defp informar_resultado(socket, {:error, %Ecto.Changeset{} = changeset}, _mensagem) do
+    {:noreply, assign(socket, :formulario, to_form(changeset))}
+  end
+
+  defp informar_resultado(socket, {:error, :nao_encontrado}, _mensagem) do
+    {:noreply,
+     socket
+     |> put_flash(:error, "Atendimento não encontrado.")
+     |> push_navigate(to: ~p"/atendimentos")}
+  end
+
+  defp caminho_volta("detalhes", atendimento), do: ~p"/atendimentos/#{atendimento}"
+  defp caminho_volta(_origem, _atendimento), do: ~p"/atendimentos"
 end

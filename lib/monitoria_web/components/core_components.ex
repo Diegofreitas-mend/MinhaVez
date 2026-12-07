@@ -78,7 +78,7 @@ defmodule MonitoriaWeb.CoreComponents do
           <p>{msg}</p>
         </div>
         <div class="flex-1" />
-        <button type="button" class="group self-start cursor-pointer" aria-label={gettext("close")}>
+        <button type="button" class="group self-start cursor-pointer" aria-label="Fechar">
           <.icon name="hero-x-mark" class="size-5 opacity-40 group-hover:opacity-70" />
         </button>
       </div>
@@ -95,7 +95,7 @@ defmodule MonitoriaWeb.CoreComponents do
       <.button phx-click="go" variant="primary">Send!</.button>
       <.button navigate={~p"/"}>Home</.button>
   """
-  attr :rest, :global, include: ~w(href navigate patch method download name value disabled)
+  attr :rest, :global, include: ~w(href navigate patch method download name value disabled type)
   attr :class, :any
   attr :variant, :string, values: ~w(primary)
   slot :inner_block, required: true
@@ -121,6 +121,25 @@ defmodule MonitoriaWeb.CoreComponents do
       </button>
       """
     end
+  end
+
+  attr :status, :string, required: true
+
+  def status_atendimento(assigns) do
+    {texto, cor} =
+      case assigns.status do
+        "aguardando" -> {"Aguardando", "bg-amber-50 text-amber-800"}
+        "em_atendimento" -> {"Em atendimento", "bg-blue-50 text-blue-800"}
+        "concluido" -> {"Concluído", "bg-emerald-50 text-emerald-800"}
+      end
+
+    assigns = assign(assigns, texto: texto, cor: cor)
+
+    ~H"""
+    <span class={["inline-flex rounded-full px-2.5 py-1 text-xs font-semibold", @cor]}>
+      {@texto}
+    </span>
+    """
   end
 
   @doc """
