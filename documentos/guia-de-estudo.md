@@ -10,7 +10,8 @@
 | `lib/monitoria/fila/atendimento.ex` | Schema, valores padrão, filtragem dos parâmetros e validações. |
 | `lib/monitoria_web/router.ex` | Rotas do controller e das LiveViews. |
 | `lib/monitoria_web/controllers/page_controller.ex` | Assigns enviados pelo controller ao template HEEx de regras. |
-| `lib/monitoria_web/live/fila_live.ex` | Carregamento da página, formulário, eventos e atualizações pelo PubSub. |
+| `lib/monitoria_web/live/fila_live.ex` | Carrega os dados e recebe os eventos do navegador e do PubSub. |
+| `lib/monitoria_web/live/fila_live.html.heex` | Mostra os dados e liga os botões aos eventos da LiveView. |
 | `lib/monitoria_web/live/atendimento_live/` | Listagem, formulário e detalhes gerados para o CRUD. |
 | `priv/repo/migrations/` | Criação de `atendimentos`, adição de `status` e criação da linha de controle. |
 | `test/` | Testes de navegação, domínio, duas LiveViews e operações concorrentes. |
@@ -36,10 +37,10 @@ A primeira visita a `/fila` também passa pelo pipeline e produz HTML. O JavaScr
 | `validar_atendimento/2` | Produz o changeset usado como formulário, com parâmetros opcionais. |
 | `criar_atendimento/1` | Valida e cadastra um atendimento em espera. |
 | `atualizar_atendimento/2` e `excluir_atendimento/1` | Buscam o estado atual dentro da transação e alteram o registro existente. |
-| `consultar_fila/0` | Obtém os registros ativos e em espera com uma única consulta. Divide a lista por status e calcula os dois indicadores. |
+| `consultar_fila/0` e `consultar_fila/1` | Separam os registros por status e calculam os indicadores. A tela passa a lista que já buscou para a tabela. |
 | `chamar_proximo/0` e `concluir_atendimento/1` | Controlam as transições permitidas e retornam erros quando o estado mudou ou a ação é inválida. |
 | `inscrever/0` | Inscreve o processo chamador no tópico `fila`. |
-| `chamar/1` e `gravar_status/2` | Funções internas que tratam o candidato da fila e gravam seu novo status. |
+| `gravar_status/2` | Valida e grava o novo status escolhido pelo contexto. |
 | `alterar_fila/1` e `transmitir/1` | Executam a escrita com o bloqueio e publicam depois do sucesso da transação. |
 
 A LiveView chama `Monitoria.Fila` como API da aplicação. Isso permite compartilhar as regras com o CRUD e testá-las diretamente, usando o mesmo acesso ao banco em todos os fluxos.
@@ -51,7 +52,7 @@ A LiveView chama `Monitoria.Fila` como API da aplicação. Isso permite comparti
 | `mount/3` | Na renderização HTTP e na montagem conectada. | Prepara o formulário, consulta a fila e inscreve o processo conectado no tópico. |
 | `handle_event/3` | Quando o navegador envia um evento. | Valida o formulário ou solicita ao contexto a inscrição, chamada ou conclusão. |
 | `handle_info/2` | Quando chega uma mensagem Elixir ao processo. | Ao receber `:fila_atualizada`, chama `atualizar_fila/1` para recarregar os assigns. |
-| `render/1` | Na renderização inicial e conforme os assigns mudam. | Gera HEEx para o formulário, indicadores, posição e botões. |
+| `render/1` | Na renderização inicial e conforme os assigns mudam. | O Phoenix usa o arquivo `fila_live.html.heex` para desenhar o formulário, a lista e os botões. |
 
 `connected?/1` distingue a montagem do processo conectado da renderização inicial HTTP. Depois de confirmar a escrita, o contexto usa `Phoenix.PubSub.broadcast/3`. A mesma mensagem chega a todas as abas assinantes, inclusive à aba de origem. Os eventos tratam o formulário e as mensagens da interface. A atualização compartilhada ocorre em `handle_info/2`, por consulta ao banco. Assim, uma inscrição gera um único registro visível por aba.
 

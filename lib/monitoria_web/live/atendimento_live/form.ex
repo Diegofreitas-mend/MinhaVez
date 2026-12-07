@@ -5,32 +5,6 @@ defmodule MonitoriaWeb.AtendimentoLive.Form do
   alias Monitoria.Fila.Atendimento
 
   @impl true
-  def render(assigns) do
-    ~H"""
-    <Layouts.app flash={@flash} pagina={:atendimentos}>
-      <section class="mx-auto max-w-2xl">
-        <h1 class="titulo-pagina">{@page_title}</h1>
-        <.form
-          for={@formulario}
-          id="atendimento-form"
-          phx-change="validar"
-          phx-submit="salvar"
-          class="painel mt-6"
-        >
-          <.input field={@formulario[:nome]} type="text" label="Nome" autocomplete="name" />
-          <.input field={@formulario[:duvida]} type="textarea" label="Dúvida" rows="4" />
-          <p class="-mt-1 mb-4 text-xs text-slate-600">Até 280 caracteres.</p>
-          <footer class="flex flex-wrap gap-2">
-            <.button phx-disable-with="Salvando…" variant="primary">Salvar atendimento</.button>
-            <.button navigate={@destino}>Cancelar</.button>
-          </footer>
-        </.form>
-      </section>
-    </Layouts.app>
-    """
-  end
-
-  @impl true
   def mount(params, _session, socket) do
     {:ok, preparar_formulario(socket, socket.assigns.live_action, params)}
   end

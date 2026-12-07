@@ -70,13 +70,12 @@ defmodule Monitoria.Fila do
     end)
   end
 
-  def consultar_fila do
-    {aguardando, em_atendimento} =
-      Atendimento
-      |> where([atendimento], atendimento.status in ["aguardando", "em_atendimento"])
-      |> order_by(asc: :inserted_at, asc: :id)
-      |> Repo.all()
-      |> Enum.split_with(&(&1.status == "aguardando"))
+  def consultar_fila(atendimentos \\ listar_atendimentos()) do
+    aguardando =
+      Enum.filter(atendimentos, fn atendimento -> atendimento.status == "aguardando" end)
+
+    em_atendimento =
+      Enum.filter(atendimentos, fn atendimento -> atendimento.status == "em_atendimento" end)
 
     %{
       aguardando: aguardando,
@@ -88,17 +87,20 @@ defmodule Monitoria.Fila do
 
   def chamar_proximo do
     alterar_fila(fn ->
-      case Repo.exists?(where(Atendimento, status: "em_atendimento")) do
-        true ->
-          {:error, :atendimento_em_andamento}
-
-        false ->
+      if Repo.exists?(where(Atendimento, status: "em_atendimento")) do
+        {:error, :atendimento_em_andamento}
+      else
+        proximo =
           Atendimento
           |> where(status: "aguardando")
           |> order_by(asc: :inserted_at, asc: :id)
           |> limit(1)
           |> Repo.one()
-          |> chamar()
+
+        case proximo do
+          nil -> {:error, :fila_vazia}
+          atendimento -> gravar_status(atendimento, "em_atendimento")
+        end
       end
     end)
   end
@@ -122,12 +124,6 @@ defmodule Monitoria.Fila do
     Phoenix.PubSub.subscribe(Monitoria.PubSub, @topico)
   end
 
-  defp chamar(%Atendimento{status: "aguardando"} = atendimento) do
-    gravar_status(atendimento, "em_atendimento")
-  end
-
-  defp chamar(nil), do: {:error, :fila_vazia}
-
   defp gravar_status(atendimento, status) do
     atendimento
     |> Atendimento.changeset_status(status)
@@ -136,7 +132,7 @@ defmodule Monitoria.Fila do
 
   defp alterar_fila(operacao) do
     Repo.transact(fn ->
-      # Todas as alterações adquirem esta trava antes de consultar a fila.
+      # A trava faz ações simultâneas esperarem sua vez antes de ler e alterar a fila.
       from(controle in "controle_fila",
         where: controle.id == 1,
         select: controle.id,

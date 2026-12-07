@@ -4,32 +4,38 @@ Minha Vez organiza a fila de atendimento de uma monitoria acadêmica. A pessoa r
 
 O projeto Phoenix se chama `monitoria`, com os módulos `Monitoria` e `MonitoriaWeb`.
 
-## Pré-requisitos
+## Instalar e executar
 
-- Elixir 1.19 e Erlang/OTP 27 ou 28, com o Mix disponível no terminal.
-- MySQL Community Server 8.4 em execução.
-- Git e um navegador moderno.
-- Acesso ao Hex e ao GitHub para baixar as dependências e os binários dos assets.
+No Windows, você precisa de **Elixir com Mix**, **MySQL 8.4** e **Git**. Abra no VS Code a pasta que contém `mix.exs` e use o terminal PowerShell. Se extraiu o ZIP, a pasta do projeto é `codigo/`.
 
-No Windows, use o [instalador do Elixir](https://elixir-lang.org/install.html#windows) ou o método indicado na página oficial. Instale o [MySQL Community Server](https://dev.mysql.com/downloads/mysql/) e inicie o serviço. Abra um novo PowerShell e confirme a instalação.
-
-```powershell
-elixir --version
-mix --version
-git --version
-```
-
-A aplicação já contém as dependências do Phoenix declaradas em `mix.exs`. Instale Hex e Rebar para compilar o projeto. A instalação global do gerador Phoenix é útil para repetir os comandos de geração, mas é opcional para rodar o código entregue.
+**1. Prepare o Mix na primeira vez**
 
 ```powershell
 mix local.hex --force
 mix local.rebar --force
-mix archive.install hex phx_new 1.8.17
 ```
 
-## Configurar o MySQL
+**2. Ligue o MySQL e configure a conta no terminal**
 
-Os bancos padrão são `monitoria_dev` e `monitoria_test`. Use uma conta local com acesso apenas a esses dois bancos. Como administrador do MySQL, execute os comandos abaixo, substituindo `SENHA_LOCAL_DE_EXEMPLO` por uma senha escolhida por você.
+Use uma conta local que tenha acesso a `monitoria_dev` e `monitoria_test`. Digite a senha quando o PowerShell pedir.
+
+```powershell
+$env:MYSQL_USER = "monitoria"
+$senha = Read-Host "Senha do MySQL" -AsSecureString
+$env:MYSQL_PASSWORD = [System.Net.NetworkCredential]::new("", $senha).Password
+```
+
+**3. Prepare e inicie o projeto**
+
+```powershell
+mix iniciar
+```
+
+Esse comando baixa as dependências, cria e migra o banco, prepara os estilos e inicia o servidor. Deixe o terminal aberto e acesse [Minha Vez](http://localhost:4000/fila). Pressione **Ctrl+C** para parar. Com o projeto já preparado, `mix phx.server` inicia o servidor nas execuções seguintes. Configure a conta do MySQL novamente ao abrir um terminal novo.
+
+### Criar uma conta local no MySQL
+
+Se você já possui uma conta com acesso aos dois bancos da aplicação, use o nome dessa conta em `MYSQL_USER`. Para criar uma conta dedicada, execute como administrador do MySQL, substituindo o texto da senha no comando:
 
 ```sql
 CREATE USER 'monitoria'@'localhost' IDENTIFIED BY 'SENHA_LOCAL_DE_EXEMPLO';
@@ -37,29 +43,9 @@ GRANT ALL PRIVILEGES ON monitoria_dev.* TO 'monitoria'@'localhost';
 GRANT ALL PRIVILEGES ON monitoria_test.* TO 'monitoria'@'localhost';
 ```
 
-Configure a conta no mesmo PowerShell em que executará o Mix. `Read-Host -MaskInput` funciona no PowerShell 7 e permite digitar a senha sem incluí-la no comando.
+A conexão padrão usa `127.0.0.1:3306`. Se seu servidor estiver em outro endereço ou porta, configure `MYSQL_HOST` e `MYSQL_PORT`.
 
-```powershell
-$env:MYSQL_HOST = "127.0.0.1"
-$env:MYSQL_PORT = "3306"
-$env:MYSQL_USER = "monitoria"
-$env:MYSQL_PASSWORD = Read-Host -MaskInput "Senha do MySQL"
-```
-
-No Bash, os equivalentes são `export MYSQL_HOST=127.0.0.1 MYSQL_PORT=3306 MYSQL_USER=monitoria` e `read -rs -p "Senha do MySQL: " MYSQL_PASSWORD`, seguido de `export MYSQL_PASSWORD`. Em versões antigas do PowerShell, use PowerShell 7 ou defina a variável de ambiente no sistema para a sua sessão.
-
-## Instalar e executar
-
-Entre na pasta que contém `mix.exs`. Se estiver usando o ZIP, essa pasta é `codigo/`.
-
-```powershell
-mix deps.get
-mix ecto.create
-mix ecto.migrate
-mix assets.setup
-mix assets.build
-mix phx.server
-```
+## Páginas
 
 | Página | Endereço local | Ações |
 |---|---|---|
@@ -68,6 +54,12 @@ mix phx.server
 | Atendimentos | [localhost:4000/atendimentos](http://localhost:4000/atendimentos) | Listar, cadastrar, visualizar, editar e excluir atendimentos. |
 
 A raiz redireciona para a fila. Abra duas abas em `/fila` e registre um atendimento em uma delas para observar a atualização na outra. Um cadastro feito pelo CRUD também entra na fila. Uma exclusão do atendimento em andamento libera a vaga para a próxima chamada. A aplicação foi preparada para uso local, com as ações de monitoria disponíveis nas duas páginas, sem autenticação.
+
+## Por onde começar a ler
+
+1. [`fila_live.html.heex`](lib/monitoria_web/live/fila_live.html.heex) mostra a tela. Procure `phx-click="chamar_proximo"` no botão **Chamar próximo**.
+2. [`fila_live.ex`](lib/monitoria_web/live/fila_live.ex) recebe o clique em `handle_event/3` e chama o contexto.
+3. [`fila.ex`](lib/monitoria/fila.ex) decide quem é a próxima pessoa, salva a mudança e avisa todas as abas.
 
 ## Tecnologia e arquitetura
 
@@ -88,10 +80,7 @@ As escritas adquirem `SELECT ... FOR UPDATE` na linha de chave `1` de `controle_
 ## Testes e revisão
 
 ```powershell
-mix format --check-formatted
-mix compile --warnings-as-errors
 mix test
-mix phx.routes
 ```
 
 `mix test` cria e migra o banco de teste antes de rodar a suíte. Os testes funcionais usam o SQL Sandbox. Os testes concorrentes rodam em série em relação ao restante da suíte, com duas conexões MySQL independentes e dados confirmados no banco de teste, removidos após cada teste.
