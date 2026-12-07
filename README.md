@@ -63,7 +63,7 @@ mix phx.server
 
 | Página | Endereço local | Ações |
 |---|---|---|
-| Fila | [localhost:4000/fila](http://localhost:4000/fila) | Entrar na fila, ver posições e contadores, chamar e concluir. |
+| Fila | [localhost:4000/fila](http://localhost:4000/fila) | Entrar na fila, chamar e concluir, consultar as regras e gerenciar atendimentos na tela inicial. |
 | Regras | [localhost:4000/regras](http://localhost:4000/regras) | Ler as três orientações da monitoria. |
 | Atendimentos | [localhost:4000/atendimentos](http://localhost:4000/atendimentos) | Listar, cadastrar, visualizar, editar e excluir atendimentos. |
 

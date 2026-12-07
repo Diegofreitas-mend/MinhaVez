@@ -17,41 +17,7 @@ defmodule MonitoriaWeb.AtendimentoLive.Index do
       </.header>
 
       <section class="painel mt-6 overflow-x-auto" aria-label="Lista de atendimentos">
-        <.table id="atendimentos" rows={@streams.atendimentos}>
-          <:col :let={{_id, atendimento}} label="Nome">
-            <span class="font-semibold">{atendimento.nome}</span>
-          </:col>
-          <:col :let={{_id, atendimento}} label="Dúvida">
-            <span class="block min-w-32 max-w-lg wrap-break-word">{atendimento.duvida}</span>
-          </:col>
-          <:col :let={{_id, atendimento}} label="Status">
-            <.status_atendimento status={atendimento.status} />
-          </:col>
-          <:action :let={{_id, atendimento}}>
-            <.link class="text-primary hover:underline" navigate={~p"/atendimentos/#{atendimento}"}>
-              Ver
-            </.link>
-          </:action>
-          <:action :let={{_id, atendimento}}>
-            <.link
-              class="text-primary hover:underline"
-              navigate={~p"/atendimentos/#{atendimento}/edit"}
-            >
-              Editar
-            </.link>
-          </:action>
-          <:action :let={{_id, atendimento}}>
-            <button
-              type="button"
-              class="cursor-pointer text-red-700 hover:underline"
-              phx-click="excluir"
-              phx-value-id={atendimento.id}
-              data-confirm="Excluir este atendimento?"
-            >
-              Excluir
-            </button>
-          </:action>
-        </.table>
+        <.tabela_atendimentos atendimentos={@streams.atendimentos} />
       </section>
     </Layouts.app>
     """
@@ -67,12 +33,7 @@ defmodule MonitoriaWeb.AtendimentoLive.Index do
 
   @impl true
   def handle_event("excluir", %{"id" => id}, socket) do
-    resultado =
-      with {:ok, atendimento} <- Fila.buscar_atendimento(id) do
-        Fila.excluir_atendimento(atendimento)
-      end
-
-    case resultado do
+    case Fila.excluir_atendimento(id) do
       {:ok, atendimento} ->
         {:noreply,
          socket

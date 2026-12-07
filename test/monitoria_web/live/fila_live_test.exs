@@ -18,6 +18,26 @@ defmodule MonitoriaWeb.FilaLiveTest do
     assert has_element?(aba, "#formulario-fila", "preencha este campo")
   end
 
+  test "exibe regras e ações de atendimento na tela inicial", %{conn: conn} do
+    {:ok, aba, _html} = live(conn, ~p"/fila")
+
+    assert has_element?(aba, "nav a[href='#regras-inicio']", "Regras")
+    assert has_element?(aba, "nav a[href='#atendimentos-inicio']", "Atendimentos")
+    assert has_element?(aba, "#regras-inicio li:nth-child(3)", "Aguarde sua vez.")
+    assert has_element?(aba, "#atendimentos-inicio", "Nenhum atendimento cadastrado.")
+
+    {:ok, atendimento} = Fila.criar_atendimento(%{nome: "Alice", duvida: "Dúvida de Elixir"})
+    linha = "#atendimentos-inicio #atendimentos-#{atendimento.id}"
+
+    assert has_element?(aba, linha, "Alice")
+    assert has_element?(aba, linha <> " a[href='/atendimentos/#{atendimento.id}/edit']", "Editar")
+
+    aba |> element(linha <> " button", "Excluir") |> render_click()
+
+    refute has_element?(aba, linha)
+    assert has_element?(aba, "#atendimentos-inicio", "Nenhum atendimento cadastrado.")
+  end
+
   test "sincroniza entrada, edição, exclusão, chamada e conclusão entre duas abas", %{conn: conn} do
     {:ok, primeira_aba, _html} = live(conn, ~p"/fila")
     {:ok, segunda_aba, _html} = live(conn, ~p"/fila")
@@ -44,6 +64,7 @@ defmodule MonitoriaWeb.FilaLiveTest do
 
     primeira_aba |> element("#chamar-proximo") |> render_click()
     assert has_element?(segunda_aba, "#atendimento-atual", "Ana")
+    assert has_element?(segunda_aba, "#atendimentos td", "Em atendimento")
     assert has_element?(segunda_aba, "#total-em-atendimento", "1")
     assert has_element?(segunda_aba, "#chamar-proximo[disabled]")
     refute has_element?(primeira_aba, "#lista-espera")
@@ -51,5 +72,6 @@ defmodule MonitoriaWeb.FilaLiveTest do
     segunda_aba |> element("#concluir-atendimento") |> render_click()
     assert has_element?(primeira_aba, "#atendimento-atual", "Nenhum atendimento em andamento.")
     assert has_element?(primeira_aba, "#total-em-atendimento", "0")
+    assert has_element?(primeira_aba, "#atendimentos td", "Concluído")
   end
 end

@@ -5,7 +5,7 @@ Duração prevista de **9 minutos e 30 segundos**. Deixe o MySQL e a aplicação
 | Tempo | Demonstração |
 |---|---|
 | 0:00 a 0:50 | Explique o objetivo. Estudantes registram a dúvida e acompanham a espera. Monitores chamam e concluem. |
-| 0:50 a 1:35 | Abra **Regras**. Aponte `PageController.regras/2`, o assign `@regras` e o `:for` do HEEx. |
+| 0:50 a 1:35 | Mostre **Regras** na tela inicial. Abra `/regras` para demonstrar a rota e aponte `PageController.regras/2`, o assign `@regras` e o `:for` do HEEx. |
 | 1:35 a 3:15 | Em **Atendimentos**, crie um registro fictício, abra os detalhes, edite a dúvida e exclua o registro. Mostre que o status aparece como informação. |
 | 3:15 a 4:10 | Envie o formulário com nome de uma letra e dúvida vazia. Mostre as mensagens. Explique que o `cast/3` permite só nome e dúvida. |
 | 4:10 a 5:50 | Coloque as duas abas lado a lado. Cadastre duas pessoas. Aponte as posições e o contador nas duas telas sem recarregá-las. |

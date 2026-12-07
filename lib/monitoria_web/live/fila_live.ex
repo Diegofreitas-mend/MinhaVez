@@ -11,6 +11,7 @@ defmodule MonitoriaWeb.FilaLive do
     socket =
       socket
       |> assign(:page_title, "Fila")
+      |> assign(:regras, Fila.regras())
       |> assign(:formulario, formulario_vazio())
       |> atualizar_fila()
 
@@ -53,6 +54,11 @@ defmodule MonitoriaWeb.FilaLive do
     {:noreply, informar_resultado(socket, resultado, "Atendimento concluído.")}
   end
 
+  def handle_event("excluir", %{"id" => id}, socket) do
+    resultado = Fila.excluir_atendimento(id)
+    {:noreply, informar_resultado(socket, resultado, "Atendimento excluído.")}
+  end
+
   @impl true
   def handle_info(:fila_atualizada, socket) do
     {:noreply, atualizar_fila(socket)}
@@ -65,7 +71,12 @@ defmodule MonitoriaWeb.FilaLive do
   end
 
   defp atualizar_fila(socket) do
-    assign(socket, :fila, Fila.consultar_fila())
+    atendimentos = Fila.listar_atendimentos()
+
+    socket
+    |> assign(:fila, Fila.consultar_fila())
+    |> assign(:tem_atendimentos, atendimentos != [])
+    |> stream(:atendimentos, atendimentos, reset: true)
   end
 
   defp informar_resultado(socket, {:ok, _atendimento}, mensagem) do
@@ -114,23 +125,32 @@ defmodule MonitoriaWeb.FilaLive do
       </dl>
 
       <div class="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)]">
-        <section class="painel" aria-labelledby="titulo-entrada">
-          <h2 id="titulo-entrada" class="text-xl font-semibold">Entrar na fila</h2>
-          <.form
-            for={@formulario}
-            id="formulario-fila"
-            phx-change="validar"
-            phx-submit="entrar_na_fila"
-            class="mt-4"
-          >
-            <.input field={@formulario[:nome]} type="text" label="Seu nome" autocomplete="name" />
-            <.input field={@formulario[:duvida]} type="textarea" label="Sua dúvida" rows="4" />
-            <p class="-mt-1 mb-4 text-xs text-slate-600">Até 280 caracteres.</p>
-            <.button type="submit" variant="primary" phx-disable-with="Entrando…">
-              Entrar na fila
-            </.button>
-          </.form>
-        </section>
+        <div class="grid min-w-0 gap-5">
+          <section class="painel" aria-labelledby="titulo-entrada">
+            <h2 id="titulo-entrada" class="text-xl font-semibold">Entrar na fila</h2>
+            <.form
+              for={@formulario}
+              id="formulario-fila"
+              phx-change="validar"
+              phx-submit="entrar_na_fila"
+              class="mt-4"
+            >
+              <.input field={@formulario[:nome]} type="text" label="Seu nome" autocomplete="name" />
+              <.input field={@formulario[:duvida]} type="textarea" label="Sua dúvida" rows="4" />
+              <p class="-mt-1 mb-4 text-xs text-slate-600">Até 280 caracteres.</p>
+              <.button type="submit" variant="primary" phx-disable-with="Entrando…">
+                Entrar na fila
+              </.button>
+            </.form>
+          </section>
+
+          <section id="regras-inicio" class="painel" aria-labelledby="titulo-regras-inicio">
+            <h2 id="titulo-regras-inicio" class="text-xl font-semibold">Regras da monitoria</h2>
+            <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
+              <li :for={regra <- @regras}>{regra}</li>
+            </ol>
+          </section>
+        </div>
 
         <div class="grid min-w-0 gap-5">
           <section id="atendimento-atual" class="painel" aria-labelledby="titulo-atual">
@@ -198,6 +218,25 @@ defmodule MonitoriaWeb.FilaLive do
           </section>
         </div>
       </div>
+
+      <section
+        id="atendimentos-inicio"
+        class="painel mt-5"
+        aria-labelledby="titulo-atendimentos-inicio"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="titulo-atendimentos-inicio" class="text-xl font-semibold">Atendimentos</h2>
+          <.button variant="primary" navigate={~p"/atendimentos/new"}>
+            <.icon name="hero-plus" /> Novo atendimento
+          </.button>
+        </div>
+        <p :if={!@tem_atendimentos} class="mt-3 text-sm text-slate-600">
+          Nenhum atendimento cadastrado.
+        </p>
+        <div :if={@tem_atendimentos} class="mt-3 overflow-x-auto">
+          <.tabela_atendimentos atendimentos={@streams.atendimentos} />
+        </div>
+      </section>
     </Layouts.app>
     """
   end

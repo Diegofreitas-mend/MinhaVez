@@ -21,11 +21,15 @@ defmodule MonitoriaWeb.Layouts do
           <.link navigate={~p"/fila"} aria-current={@pagina == :fila && "page"} class="link-menu">
             Fila
           </.link>
-          <.link href={~p"/regras"} aria-current={@pagina == :regras && "page"} class="link-menu">
+          <.link
+            href={if @pagina == :fila, do: "#regras-inicio", else: ~p"/regras"}
+            aria-current={@pagina == :regras && "page"}
+            class="link-menu"
+          >
             Regras
           </.link>
           <.link
-            navigate={~p"/atendimentos"}
+            href={if @pagina == :fila, do: "#atendimentos-inicio", else: ~p"/atendimentos"}
             aria-current={@pagina == :atendimentos && "page"}
             class="link-menu"
           >

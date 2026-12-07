@@ -13,9 +13,9 @@ O projeto foi gerado com `mix phx.new monitoria --database mysql`. O CRUD veio d
 | `mix format` e `mix format --check-formatted` | Formatação aplicada e verificada. |
 | `mix compile --warnings-as-errors` | Compilação concluída. |
 | `mix phx.routes` | Rotas de fila, regras e CRUD confirmadas. O transporte LiveView para a aplicação é WebSocket. |
-| `mix test` e `mix precommit` | **34 testes, 0 falhas**, incluindo duas conexões MySQL nos testes de concorrência. |
+| `mix test` e `mix precommit` | **35 testes, 0 falhas**, incluindo duas conexões MySQL nos testes de concorrência. |
 | `mix assets.setup`, `mix assets.build` e `mix phx.server` | CSS e JavaScript compilados e servidor iniciado na porta 4000. |
-| Chromium | Duas sessões independentes conectadas via LiveView. Cadastro, validação, posição, chamada, conclusão, CRUD, navegação para as regras e largura móvel verificados. |
+| Chromium | Duas sessões independentes conectadas via LiveView. Cadastro, validação, posição, chamada, conclusão, CRUD, navegação para as seções da tela inicial e largura móvel verificadas. |
 
 ## Requisitos funcionais
 
@@ -48,12 +48,12 @@ O projeto foi gerado com `mix phx.new monitoria --database mysql`. O CRUD veio d
 | Organização dos módulos e dependências | Atendido e testado | Estrutura Phoenix padrão, sem dependências adicionadas à lista gerada. |
 | Credenciais | Atendido e testado | Configuração usa variáveis de ambiente. Valores locais do gerador se limitam a desenvolvimento e teste. Nenhuma credencial real foi empacotada. |
 | README e documentação | Atendido e testado | Revisão do README, guia, roteiro de até dez minutos e registro de participação de IA. Os comandos foram verificados no Linux. |
-| Testes | Atendido e testado | 34 testes aprovados e roteiro automatizado no navegador. |
-| Histórico e estrutura do repositório | Atendido e testado | A branch `main` do repositório privado preserva o commit inicial e contém os nove commits de desenvolvimento na ordem original. |
+| Testes | Atendido e testado | 35 testes aprovados e roteiro automatizado no navegador. |
+| Histórico e estrutura do repositório | Atendido e testado | A branch `main` do repositório privado preserva o commit inicial e contém o histórico da entrega inicial e a atualização da tela da fila. |
 | Arquivos de entrega | Atendido e testado | Projeto completo, documentação e histórico Git local reunidos em `codigo/` e `documentos/`. |
 
 Os quatro materiais didáticos foram usados para orientar a separação entre controller, contexto, schema, LiveView e PubSub. A transação com travamento de linha no MySQL foi acrescentada para garantir a regra de um único atendimento em andamento.
 
 O roteiro de instalação foi escrito com prioridade para PowerShell. A execução em Windows fica pendente de verificação. A aplicação e o MySQL foram executados localmente em Linux.
 
-O histórico do ZIP registra os commits locais antes da publicação. O GitHub atribuiu novos identificadores aos commits publicados, com a mesma ordem e as mesmas mensagens. O código publicado corresponde à versão testada. A auditoria da `main` registra a publicação no repositório privado.
+O histórico do ZIP da entrega inicial registra os commits locais antes da publicação. O GitHub atribuiu novos identificadores aos commits publicados, com a mesma ordem e as mesmas mensagens. O código publicado corresponde à versão testada. A auditoria da `main` registra a publicação no repositório privado.

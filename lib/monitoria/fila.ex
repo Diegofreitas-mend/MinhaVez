@@ -8,6 +8,14 @@ defmodule Monitoria.Fila do
   @topico "fila"
   @maior_id 9_223_372_036_854_775_807
 
+  def regras do
+    [
+      "Entre na fila uma vez por dúvida.",
+      "Descreva a dúvida de forma objetiva e esteja disponível quando for chamado.",
+      "Aguarde sua vez. Os atendimentos seguem a ordem de entrada."
+    ]
+  end
+
   def listar_atendimentos do
     Atendimento
     |> order_by(asc: :inserted_at, asc: :id)
@@ -52,7 +60,9 @@ defmodule Monitoria.Fila do
     end)
   end
 
-  def excluir_atendimento(%Atendimento{id: id}) do
+  def excluir_atendimento(%Atendimento{id: id}), do: excluir_atendimento(id)
+
+  def excluir_atendimento(id) do
     alterar_fila(fn ->
       with {:ok, atendimento} <- buscar_atendimento(id) do
         Repo.delete(atendimento)
