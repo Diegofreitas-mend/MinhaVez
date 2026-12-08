@@ -5,7 +5,7 @@ defmodule Monitoria.MixProject do
     [
       app: :monitoria,
       version: "0.1.0",
-      elixir: "~> 1.17",
+      elixir: "~> 1.19",
       elixirc_paths: elixirc_paths(Mix.env()),
       start_permanent: Mix.env() == :prod,
       aliases: aliases(),
@@ -48,7 +48,6 @@ defmodule Monitoria.MixProject do
       {:phoenix_live_reload, "~> 1.2", only: :dev},
       {:phoenix_live_view, "~> 1.2.0"},
       {:lazy_html, ">= 0.1.0", only: :test},
-      {:phoenix_live_dashboard, "~> 0.8.3"},
       {:esbuild, "~> 0.10", runtime: Mix.env() == :dev},
       {:tailwind, "~> 0.5", runtime: Mix.env() == :dev},
       {:heroicons,
@@ -65,13 +64,9 @@ defmodule Monitoria.MixProject do
        app: false,
        compile: false,
        depth: 1},
-      {:swoosh, "~> 1.16"},
       {:req, "~> 0.5"},
-      {:telemetry_metrics, "~> 1.0"},
-      {:telemetry_poller, "~> 1.0"},
       {:gettext, "~> 1.0"},
       {:jason, "~> 1.2"},
-      {:dns_cluster, "~> 0.2.0"},
       {:bandit, "~> 1.5"}
     ]
   end
@@ -79,7 +74,8 @@ defmodule Monitoria.MixProject do
   # Atalhos para preparar, iniciar e testar o projeto.
   defp aliases do
     [
-      iniciar: ["setup", "phx.server"],
+      # Prepara tudo e inicia o servidor. Pode ser usado sempre, não só na primeira vez.
+      iniciar: [&verificar_banco_local/1, "setup", "phx.server"],
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
       "ecto.setup": ["ecto.create", "ecto.migrate"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
@@ -93,5 +89,21 @@ defmodule Monitoria.MixProject do
       ],
       precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
     ]
+  end
+
+  # Na primeira execução, cria config/banco_local.exs a partir do exemplo
+  # e pede para a pessoa preencher a senha do MySQL.
+  defp verificar_banco_local(_args) do
+    arquivo = "config/banco_local.exs"
+
+    if not File.exists?(arquivo) do
+      File.cp!("config/banco_local.exemplo.exs", arquivo)
+
+      Mix.raise("""
+      O arquivo #{arquivo} foi criado agora.
+      Abra esse arquivo, coloque o usuário e a senha do seu MySQL
+      e rode `mix iniciar` de novo.
+      """)
+    end
   end
 end

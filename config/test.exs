@@ -1,11 +1,11 @@
 import Config
 
-# Configure your database
-#
-# The MIX_TEST_PARTITION environment variable can be used
-# to provide built-in test partitioning in CI environment.
-# Run `mix help test` for more information.
+# Banco de testes. O usuário e a senha ficam em config/banco_local.exs.
 config :monitoria, Monitoria.Repo,
+  username: "root",
+  password: "",
+  hostname: "localhost",
+  port: 3306,
   database: "monitoria_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2
@@ -16,12 +16,6 @@ config :monitoria, MonitoriaWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
   secret_key_base: "/nk0oSFqqid+WE42Ja/W8DQZ+MCdXyMdGw8qiIj3Nfai5TDzSY6329io8rvDNWwK",
   server: false
-
-# In test we don't send emails
-config :monitoria, Monitoria.Mailer, adapter: Swoosh.Adapters.Test
-
-# Disable swoosh api client as it is only required for production adapters
-config :swoosh, :api_client, false
 
 # Print only warnings and errors during test
 config :logger, level: :warning

@@ -1,116 +1,125 @@
 # Minha Vez
 
-Minha Vez organiza a fila de atendimento de uma monitoria acadêmica. A pessoa registra o nome e a dúvida, acompanha a posição e pode ver quem está em atendimento. O monitor chama a próxima pessoa e conclui o atendimento. A fila se atualiza nas abas abertas por meio de Phoenix LiveView e Phoenix.PubSub.
+Aplicação web para organizar a **fila de atendimento da monitoria acadêmica**.
 
-O projeto Phoenix se chama `monitoria`, com os módulos `Monitoria` e `MonitoriaWeb`.
+- O aluno entra na fila informando o **nome** e a **dúvida**.
+- O monitor clica em **Chamar próximo** e, depois, em **Concluir**.
+- Todas as abas abertas em `/fila` se atualizam sozinhas, em tempo real (Phoenix LiveView + Phoenix.PubSub).
 
-## Instalar e executar
+Projeto feito com Phoenix 1.8 e MySQL. O projeto Phoenix se chama `monitoria` (módulos `Monitoria` e `MonitoriaWeb`).
 
-No Windows, você precisa de **Elixir com Mix**, **MySQL 8.4** e **Git**. Abra no VS Code a pasta que contém `mix.exs` e use o terminal PowerShell. Se extraiu o ZIP, a pasta do projeto é `codigo/`.
+## 1. O que instalar
 
-**1. Prepare o Mix na primeira vez**
+| Programa | Versão | Observação |
+|---|---|---|
+| Erlang/OTP | 26 ou mais recente | Já vem junto com o instalador do Elixir para Windows. |
+| Elixir | 1.19 ou mais recente | Confira com `elixir --version`. |
+| MySQL Server | 8.x | Anote a senha do usuário `root` definida na instalação. |
+| Git e VS Code | qualquer versão recente | Use o terminal **PowerShell** do VS Code. |
+
+Na primeira vez que usar o Elixir no computador, rode:
 
 ```powershell
 mix local.hex --force
+```
+
+```powershell
 mix local.rebar --force
 ```
 
-**2. Ligue o MySQL e configure a conta no terminal**
+## 2. Primeira execução
 
-Use uma conta local que tenha acesso a `monitoria_dev` e `monitoria_test`. Digite a senha quando o PowerShell pedir.
-
-```powershell
-$env:MYSQL_USER = "monitoria"
-$senha = Read-Host "Senha do MySQL" -AsSecureString
-$env:MYSQL_PASSWORD = [System.Net.NetworkCredential]::new("", $senha).Password
-```
-
-**3. Prepare e inicie o projeto**
+Abra no VS Code a pasta que contém o arquivo `mix.exs`, verifique se o serviço do MySQL está ligado e rode:
 
 ```powershell
 mix iniciar
 ```
 
-Esse comando baixa as dependências, cria e migra o banco, prepara os estilos e inicia o servidor. Deixe o terminal aberto e acesse [Minha Vez](http://localhost:4000/fila). Pressione **Ctrl+C** para parar. Com o projeto já preparado, `mix phx.server` inicia o servidor nas execuções seguintes. Configure a conta do MySQL novamente ao abrir um terminal novo.
+Na primeira vez, o comando cria o arquivo `config/banco_local.exs` e para com um aviso. Abra esse arquivo e coloque o usuário e a senha do **seu** MySQL:
 
-### Criar uma conta local no MySQL
-
-Se você já possui uma conta com acesso aos dois bancos da aplicação, use o nome dessa conta em `MYSQL_USER`. Para criar uma conta dedicada, execute como administrador do MySQL, substituindo o texto da senha no comando:
-
-```sql
-CREATE USER 'monitoria'@'localhost' IDENTIFIED BY 'SENHA_LOCAL_DE_EXEMPLO';
-GRANT ALL PRIVILEGES ON monitoria_dev.* TO 'monitoria'@'localhost';
-GRANT ALL PRIVILEGES ON monitoria_test.* TO 'monitoria'@'localhost';
+```elixir
+config :monitoria, Monitoria.Repo,
+  username: "root",
+  password: "coloque_sua_senha_aqui",
+  hostname: "localhost",
+  port: 3306
 ```
 
-A conexão padrão usa `127.0.0.1:3306`. Se seu servidor estiver em outro endereço ou porta, configure `MYSQL_HOST` e `MYSQL_PORT`.
+Salve e rode `mix iniciar` de novo. Agora ele:
 
-## Páginas
+1. baixa as dependências (`deps.get`);
+2. cria o banco `monitoria_dev` e executa as migrations (`ecto.create` e `ecto.migrate`);
+3. baixa e prepara o Tailwind e o esbuild e gera o CSS e o JavaScript;
+4. inicia o servidor.
 
-| Página | Endereço local | Ações |
-|---|---|---|
-| Fila | [localhost:4000/fila](http://localhost:4000/fila) | Entrar na fila, chamar e concluir, consultar as regras e gerenciar atendimentos na tela inicial. |
-| Regras | [localhost:4000/regras](http://localhost:4000/regras) | Ler as três orientações da monitoria. |
-| Atendimentos | [localhost:4000/atendimentos](http://localhost:4000/atendimentos) | Listar, cadastrar, visualizar, editar e excluir atendimentos. |
+Quando aparecer `Access MonitoriaWeb.Endpoint at http://localhost:4000`, abra <http://localhost:4000>. Para parar o servidor, pressione **Ctrl+C** no terminal (e confirme, se ele perguntar).
 
-A raiz redireciona para a fila. Abra duas abas em `/fila` e registre um atendimento em uma delas para observar a atualização na outra. Um cadastro feito pelo CRUD também entra na fila. Uma exclusão do atendimento em andamento libera a vaga para a próxima chamada. A aplicação foi preparada para uso local, com as ações de monitoria disponíveis nas duas páginas, sem autenticação.
+> O arquivo `config/banco_local.exs` está no `.gitignore`: a sua senha fica só no seu computador. O modelo versionado é `config/banco_local.exemplo.exs`.
 
-## Por onde começar a ler
+## 3. Próximas execuções
 
-1. [`fila_live.html.heex`](lib/monitoria_web/live/fila_live.html.heex) mostra a tela. Procure `phx-click="chamar_proximo"` no botão **Chamar próximo**.
-2. [`fila_live.ex`](lib/monitoria_web/live/fila_live.ex) recebe o clique em `handle_event/3` e chama o contexto.
-3. [`fila.ex`](lib/monitoria/fila.ex) decide quem é a próxima pessoa, salva a mudança e avisa todas as abas.
+É o mesmo comando:
 
-## Tecnologia e arquitetura
+```powershell
+mix iniciar
+```
 
-- **Phoenix 1.8 e HEEx** definem rotas, templates e o layout compartilhado. Tailwind CSS 4 e daisyUI 5 cuidam dos estilos. O servidor HTTP padrão é Bandit.
-- **Elixir, BEAM, Mix e ExUnit** executam a aplicação, gerenciam o projeto e rodam os testes.
-- **Ecto e MyXQL** conectam o aplicativo ao MySQL. `Monitoria.Fila` concentra as regras e as operações de banco. `Monitoria.Fila.Atendimento` define a tabela e a validação de dados.
-- **Phoenix.LiveView** mantém os formulários e a interface. `MonitoriaWeb.FilaLive` consulta o contexto e encaminha os eventos de cada aba. `MonitoriaWeb.PageController` atende a página de regras via HTTP.
-- **Phoenix.PubSub** distribui `:fila_atualizada`. Apenas a LiveView conectada se inscreve no tópico `fila`. A notificação é disparada pelo contexto depois do commit. Cada aba lê o estado atual no banco e renderiza com os novos assigns.
+Como tudo já está pronto, as etapas de preparação terminam rápido e o servidor sobe. Se preferir, `mix phx.server` apenas inicia o servidor.
 
-As dependências resolvidas ficam no `mix.lock`. Os comandos de origem foram `mix phx.new monitoria --database mysql` e `mix phx.gen.live Fila Atendimento atendimentos nome:string duvida:text`. O CRUD foi adaptado para português e a página da fila foi escrita manualmente.
+## 4. Páginas
 
-### Ordenação e transições
+| Endereço | O que tem |
+|---|---|
+| <http://localhost:4000/fila> | Página principal: resumo, formulário para entrar na fila, atendimento em andamento, lista de espera, regras e tabela de atendimentos. |
+| <http://localhost:4000/regras> | Regras da monitoria (controller + template HEEx). |
+| <http://localhost:4000/atendimentos> | CRUD gerado pelo `mix phx.gen.live`: listar, cadastrar, ver, editar e excluir. |
 
-A consulta ordena a fila por `inserted_at` e, em caso de empate, por `id`. O status começa em `aguardando`. As transições permitidas são `aguardando → em_atendimento → concluido`. O formulário autoriza apenas `nome` e `duvida` no changeset. Os dados de demonstração podem ser removidos pelo CRUD.
+O endereço `/` redireciona para `/fila`.
 
-As escritas adquirem `SELECT ... FOR UPDATE` na linha de chave `1` de `controle_fila`. Essa linha, criada na terceira migration, permite iniciar a transação mesmo sem atendimentos cadastrados. Cada operação lê o estado e aplica a alteração enquanto possui o bloqueio. O próximo clique simultâneo espera, relê o estado confirmado e só prossegue se a operação ainda for válida.
+**Para ver o tempo real:** abra `/fila` em duas abas lado a lado, entre na fila em uma delas e veja a outra se atualizar.
 
-## Testes e revisão
+## 5. Testes
 
 ```powershell
 mix test
 ```
 
-`mix test` cria e migra o banco de teste antes de rodar a suíte. Os testes funcionais usam o SQL Sandbox. Os testes concorrentes rodam em série em relação ao restante da suíte, com duas conexões MySQL independentes e dados confirmados no banco de teste, removidos após cada teste.
+O comando cria e migra o banco `monitoria_test` (usando o mesmo `config/banco_local.exs`) e roda todos os testes.
 
-## Se algo der errado
+## 6. Problemas comuns
 
-| Sintoma | Como resolver |
+| Mensagem ou sintoma | Solução |
 |---|---|
-| `mix` ou `elixir` não encontrado | Confira o PATH e abra um novo terminal após a instalação. |
-| MySQL recusa a conexão | Confira se o serviço está em execução e se `MYSQL_HOST` e `MYSQL_PORT` correspondem à configuração do serviço. |
-| `Access denied` | Confira a conta, a senha e as permissões para os bancos de desenvolvimento e teste. Redefina as variáveis no terminal usado para executar o Mix. |
-| Tabelas ausentes | Rode `mix ecto.create` e `mix ecto.migrate` no diretório do projeto. |
-| Falha ao compilar `lazy_html` nos testes | Confira a mensagem de download do binário nativo. Se precisar compilar a partir do fonte, use a cadeia de compilação C/C++ disponível para seu sistema ou execute o projeto em WSL2 com o ambiente Elixir configurado nele. |
-| Página sem estilos ou botões sem reação | Rode `mix deps.get`, `mix assets.setup` e `mix assets.build`. Acesse o servidor pelo endereço e porta indicados pelo Mix. |
-| Porta 4000 ocupada | Defina `$env:PORT = "4001"` no PowerShell e ajuste a porta no navegador. |
+| `mix` ou `elixir` não é reconhecido | Reinstale o Elixir marcando a opção de adicionar ao PATH e abra um **novo** terminal. |
+| `You're trying to run :monitoria on Elixir v1.x` | Atualize o Elixir para a versão 1.19 ou mais recente. |
+| `Access denied for user` | Usuário ou senha errados em `config/banco_local.exs`. Corrija e rode de novo. |
+| `connection refused` ou `econnrefused` | O MySQL está desligado. No Windows, abra **Serviços** (`services.msc`) e inicie o serviço **MySQL80**. Confira também a porta em `config/banco_local.exs`. |
+| `Unknown database` ou tabela não existe | Rode `mix ecto.create` e depois `mix ecto.migrate`. |
+| A página abre sem estilos ou os botões não respondem | Rode `mix assets.setup` e `mix assets.build` e recarregue a página. |
+| Porta 4000 ocupada | Feche o outro servidor ou rode `$env:PORT = "4001"` e depois `mix phx.server`, acessando <http://localhost:4001>. |
+| Erro ao compilar `lazy_html` (só nos testes) | Essa biblioteca baixa um arquivo pronto da internet. Confira a conexão e rode `mix test` de novo. |
 
-## Material de apoio
+Se quiser usar um usuário próprio em vez do `root`, crie-o no MySQL (como administrador) e coloque os dados em `config/banco_local.exs`:
 
-O [guia de estudo](documentos/guia-de-estudo.md), o [roteiro de apresentação](documentos/roteiro-de-apresentacao.md), o [registro de uso de IA](documentos/registro-de-uso-de-ia.md) e a [auditoria](documentos/auditoria.md) acompanham o projeto. No ZIP, a pasta `documentos/` fica ao lado de `codigo/`.
-
-## Publicar a partir do ZIP
-
-O arquivo `documentos/historico.bundle` do ZIP contém o histórico Git do projeto, incluindo o commit inicial. Extraia o ZIP, confirme que o repositório do GitHub está privado e abra o PowerShell na pasta extraída.
-
-```powershell
-git clone --branch main .\documentos\historico.bundle MinhaVez
-git -C MinhaVez remote set-url origin https://github.com/Diegofreitas-mend/MinhaVez.git
-git -C MinhaVez fetch origin
-git -C MinhaVez log --oneline origin/main..main
-git -C MinhaVez push origin main
+```sql
+CREATE USER 'monitoria'@'localhost' IDENTIFIED BY 'escolha_uma_senha';
+GRANT ALL PRIVILEGES ON monitoria_dev.* TO 'monitoria'@'localhost';
+GRANT ALL PRIVILEGES ON monitoria_test.* TO 'monitoria'@'localhost';
 ```
 
-O histórico exibido permite revisar os commits antes do envio. Se o Git informar que a branch remota avançou, revise e integre os novos commits antes de tentar novamente. O Git pode pedir autenticação para acessar o repositório privado.
+## 7. Por onde começar a ler o código
+
+1. `lib/monitoria_web/router.ex`: quais páginas existem.
+2. `lib/monitoria_web/live/fila_live.html.heex`: a tela da fila e os eventos `phx-*`.
+3. `lib/monitoria_web/live/fila_live.ex`: `mount/3`, `handle_event/3` e `handle_info/2`.
+4. `lib/monitoria/fila.ex`: as regras da fila, o acesso ao banco e o aviso pelo PubSub.
+5. `lib/monitoria/fila/atendimento.ex`: o schema e as validações.
+
+O passo a passo completo está no [guia de estudo](documentos/guia-de-estudo.md).
+
+## Documentos
+
+- [Guia de estudo](documentos/guia-de-estudo.md): explicação de cada parte do código.
+- [Roteiro de apresentação](documentos/roteiro-de-apresentacao.md): demonstração em cerca de 10 minutos.
+- [Registro de uso de IA](documentos/registro-de-uso-de-ia.md).
+- [Auditoria](documentos/auditoria.md): verificações executadas e situação dos requisitos.

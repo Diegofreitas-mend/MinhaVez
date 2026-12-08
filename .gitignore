@@ -40,3 +40,4 @@ npm-debug.log
 /.env
 /.env.*
 /config/*.secret.exs
+/config/banco_local.exs

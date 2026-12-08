@@ -1,0 +1,7 @@
+# Mantém o fim de linha LF também no Windows.
+# Sem isso, o Git pode converter para CRLF e o `mix format --check-formatted` acusa todos os arquivos.
+* text=auto eol=lf
+
+# Arquivos binários
+*.ico binary
+*.png binary

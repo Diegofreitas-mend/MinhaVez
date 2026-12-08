@@ -74,6 +74,25 @@ defmodule Monitoria.FilaDominioTest do
     assert id == primeiro.id
   end
 
+  test "resumir_fila/1 separa os atendimentos sem acessar o banco" do
+    ana = %Atendimento{id: 1, nome: "Ana", status: "concluido"}
+    bruno = %Atendimento{id: 2, nome: "Bruno", status: "em_atendimento"}
+    carla = %Atendimento{id: 3, nome: "Carla", status: "aguardando"}
+    davi = %Atendimento{id: 4, nome: "Davi", status: "aguardando"}
+
+    assert Fila.resumir_fila([ana, bruno, carla, davi]) == %{
+             aguardando: [carla, davi],
+             em_atendimento: bruno,
+             total_aguardando: 2,
+             total_em_atendimento: 1,
+             pode_chamar_proximo: false
+           }
+
+    assert %{pode_chamar_proximo: true} = Fila.resumir_fila([ana, carla])
+    assert %{pode_chamar_proximo: false} = Fila.resumir_fila([ana])
+    assert %{em_atendimento: nil, total_aguardando: 0} = Fila.resumir_fila([])
+  end
+
   test "chama uma pessoa por vez e só permite concluir o atendimento atual" do
     assert {:error, :fila_vazia} = Fila.chamar_proximo()
     {:ok, primeiro} = Fila.criar_atendimento(@parametros)

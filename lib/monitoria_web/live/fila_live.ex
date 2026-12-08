@@ -4,19 +4,25 @@ defmodule MonitoriaWeb.FilaLive do
   alias Monitoria.Fila
   alias Monitoria.Fila.Atendimento
 
+  # Executado quando a aba abre. Na conexão via WebSocket (connected?),
+  # a aba se inscreve no PubSub para receber as mudanças da fila.
   @impl true
   def mount(_params, _session, socket) do
-    if connected?(socket), do: Fila.inscrever()
+    if connected?(socket) do
+      Fila.inscrever()
+    end
 
     socket =
       socket
       |> assign(:page_title, "Fila")
       |> assign(:regras, Fila.regras())
       |> assign(:formulario, formulario_vazio())
-      |> atualizar_fila()
+      |> carregar_fila()
 
     {:ok, socket}
   end
+
+  ## Eventos enviados pelo navegador (phx-change, phx-submit e phx-click)
 
   @impl true
   def handle_event("validar", %{"atendimento" => parametros}, socket) do
@@ -34,34 +40,40 @@ defmodule MonitoriaWeb.FilaLive do
         socket =
           socket
           |> assign(:formulario, formulario_vazio())
-          |> clear_flash()
-          |> put_flash(:info, "Você entrou na fila.")
+          |> mostrar_mensagem(:info, "Você entrou na fila.")
 
         {:noreply, socket}
 
-      {:error, %Ecto.Changeset{} = changeset} ->
+      {:error, changeset} ->
         {:noreply, assign(socket, :formulario, to_form(changeset))}
     end
   end
 
   def handle_event("chamar_proximo", _params, socket) do
-    informar_resultado(socket, Fila.chamar_proximo(), "Próximo atendimento chamado.")
+    Fila.chamar_proximo()
+    |> responder(socket, "Próximo atendimento chamado.")
   end
 
-  def handle_event("concluir", params, socket) do
-    resultado = Fila.concluir_atendimento(params["id"])
-    informar_resultado(socket, resultado, "Atendimento concluído.")
+  def handle_event("concluir", %{"id" => id}, socket) do
+    Fila.concluir_atendimento(id)
+    |> responder(socket, "Atendimento concluído.")
   end
 
   def handle_event("excluir", %{"id" => id}, socket) do
-    resultado = Fila.excluir_atendimento(id)
-    informar_resultado(socket, resultado, "Atendimento excluído.")
+    Fila.excluir_atendimento(id)
+    |> responder(socket, "Atendimento excluído.")
   end
 
+  ## Mensagens recebidas pelo PubSub
+
+  # O contexto avisa todas as abas depois de cada alteração.
+  # Cada aba busca a fila de novo no banco.
   @impl true
   def handle_info(:fila_atualizada, socket) do
-    {:noreply, atualizar_fila(socket)}
+    {:noreply, carregar_fila(socket)}
   end
+
+  ## Funções auxiliares
 
   defp formulario_vazio do
     %Atendimento{}
@@ -69,26 +81,33 @@ defmodule MonitoriaWeb.FilaLive do
     |> to_form()
   end
 
-  defp atualizar_fila(socket) do
+  defp carregar_fila(socket) do
     atendimentos = Fila.listar_atendimentos()
 
     socket
-    |> assign(:fila, Fila.consultar_fila(atendimentos))
+    |> assign(:fila, Fila.resumir_fila(atendimentos))
     |> assign(:tem_atendimentos, atendimentos != [])
     |> stream(:atendimentos, atendimentos, reset: true)
   end
 
-  defp informar_resultado(socket, {:ok, _atendimento}, mensagem) do
-    {:noreply, socket |> clear_flash() |> put_flash(:info, mensagem)}
+  # Transforma o resultado do contexto em uma mensagem na tela.
+  defp responder({:ok, _atendimento}, socket, mensagem_sucesso) do
+    {:noreply, mostrar_mensagem(socket, :info, mensagem_sucesso)}
   end
 
-  defp informar_resultado(socket, {:error, motivo}, _mensagem) do
-    {:noreply, socket |> clear_flash() |> put_flash(:error, mensagem_erro(motivo))}
+  defp responder({:error, motivo}, socket, _mensagem_sucesso) do
+    {:noreply, mostrar_mensagem(socket, :error, mensagem_de_erro(motivo))}
   end
 
-  defp mensagem_erro(:fila_vazia), do: "A fila está vazia."
-  defp mensagem_erro(:atendimento_em_andamento), do: "Já existe um atendimento em andamento."
-  defp mensagem_erro(:nao_encontrado), do: "Atendimento não encontrado."
-  defp mensagem_erro(:transicao_invalida), do: "Esse atendimento não está mais em andamento."
-  defp mensagem_erro(%Ecto.Changeset{}), do: "Não foi possível atualizar o atendimento."
+  defp mostrar_mensagem(socket, tipo, texto) do
+    socket
+    |> clear_flash()
+    |> put_flash(tipo, texto)
+  end
+
+  defp mensagem_de_erro(:fila_vazia), do: "A fila está vazia."
+  defp mensagem_de_erro(:atendimento_em_andamento), do: "Já existe um atendimento em andamento."
+  defp mensagem_de_erro(:nao_encontrado), do: "Atendimento não encontrado."
+  defp mensagem_de_erro(:transicao_invalida), do: "Esse atendimento não está mais em andamento."
+  defp mensagem_de_erro(_outro_motivo), do: "Não foi possível atualizar o atendimento."
 end
