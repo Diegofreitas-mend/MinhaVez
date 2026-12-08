@@ -1,6 +1,6 @@
 # Roteiro de apresentação do Minha Vez
 
-Duração prevista de **9 minutos e 30 segundos**. Deixe o MySQL e a aplicação abertos, use registros de demonstração e prepare duas abas em `/fila`.
+Duração prevista de **9 minutos e 30 segundos**. Ligue o MySQL, rode `mix iniciar`, use registros de demonstração e prepare duas abas em `/fila`.
 
 | Tempo | Demonstração |
 |---|---|
@@ -10,7 +10,7 @@ Duração prevista de **9 minutos e 30 segundos**. Deixe o MySQL e a aplicação
 | 3:15 a 4:10 | Envie o formulário com nome de uma letra e dúvida vazia. Mostre as mensagens. Explique que o `cast/3` permite só nome e dúvida. |
 | 4:10 a 5:50 | Coloque as duas abas lado a lado. Cadastre duas pessoas. Aponte as posições e o contador nas duas telas sem recarregá-las. |
 | 5:50 a 7:00 | Chame a primeira pessoa na aba A. Mostre o atendimento ativo na B e o botão de chamada desabilitado. Conclua na B e verifique a atualização na A. |
-| 7:00 a 8:30 | Abra `fila.ex` e `fila_live.ex`. Mostre onde a LiveView chama o contexto, onde a transação publica e o que `handle_info/2` faz. Aponte `connected?/1` e o processo próprio de cada aba. |
+| 7:00 a 8:30 | Abra `fila.ex` e `fila_live.ex`. Mostre onde a LiveView chama o contexto, a função pura `resumir_fila/1`, onde `alterar_fila/1` publica no PubSub e o que `handle_info/2` faz. Aponte `connected?/1` e o processo próprio de cada aba. |
 | 8:30 a 9:30 | Explique o bloqueio de uma linha no MySQL e o teste com conexões distintas. Mostre a migration de controle e relembre a ordem `aguardando → em_atendimento → concluido`. |
 
 ## Perguntas de arguição

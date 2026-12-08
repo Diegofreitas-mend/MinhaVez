@@ -1,3 +1,4 @@
+<%!-- Tela principal: resumo, formulário, atendimento atual, lista de espera, regras e CRUD. --%>
 <Layouts.app flash={@flash} pagina={:fila}>
   <h1 class="titulo-pagina">Fila da monitoria</h1>
 
@@ -51,17 +52,17 @@
         <p :if={is_nil(@fila.em_atendimento)} class="mt-3 text-sm text-slate-600">
           Nenhum atendimento em andamento.
         </p>
-        <div :if={atendimento = @fila.em_atendimento} class="mt-4">
+        <div :if={@fila.em_atendimento} class="mt-4">
           <div class="rounded-xl border border-blue-100 bg-blue-50 p-4">
-            <.status_atendimento status={atendimento.status} />
-            <p class="mt-2 wrap-break-word font-semibold">{atendimento.nome}</p>
-            <p class="texto-duvida mt-1">{atendimento.duvida}</p>
+            <.status_atendimento status={@fila.em_atendimento.status} />
+            <p class="mt-2 wrap-break-word font-semibold">{@fila.em_atendimento.nome}</p>
+            <p class="texto-duvida mt-1">{@fila.em_atendimento.duvida}</p>
           </div>
           <.button
             id="concluir-atendimento"
             type="button"
             phx-click="concluir"
-            phx-value-id={atendimento.id}
+            phx-value-id={@fila.em_atendimento.id}
             phx-disable-with="Concluindo…"
             class="btn btn-primary btn-soft mt-4"
           >
@@ -79,7 +80,7 @@
             variant="primary"
             phx-click="chamar_proximo"
             phx-disable-with="Chamando…"
-            disabled={@fila.total_em_atendimento > 0 or @fila.total_aguardando == 0}
+            disabled={not @fila.pode_chamar_proximo}
           >
             Chamar próximo
           </.button>
@@ -88,6 +89,7 @@
           Nenhuma pessoa aguardando.
         </p>
         <ol :if={@fila.aguardando != []} id="lista-espera" class="mt-4 divide-y divide-base-300">
+          <%!-- Enum.with_index/2 numera a lista a partir de 1: essa é a posição na fila. --%>
           <li
             :for={{atendimento, posicao} <- Enum.with_index(@fila.aguardando, 1)}
             id={"espera-#{atendimento.id}"}

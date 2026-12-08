@@ -8,13 +8,11 @@ defmodule Monitoria.Application do
   @impl true
   def start(_type, _args) do
     children = [
-      MonitoriaWeb.Telemetry,
+      # Conexão com o MySQL
       Monitoria.Repo,
-      {DNSCluster, query: Application.get_env(:monitoria, :dns_cluster_query) || :ignore},
+      # Servidor de mensagens usado para avisar as abas da fila
       {Phoenix.PubSub, name: Monitoria.PubSub},
-      # Start a worker by calling: Monitoria.Worker.start_link(arg)
-      # {Monitoria.Worker, arg},
-      # Start to serve requests, typically the last entry
+      # Servidor web (deve ser o último)
       MonitoriaWeb.Endpoint
     ]
 

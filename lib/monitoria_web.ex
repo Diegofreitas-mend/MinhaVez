@@ -86,6 +86,7 @@ defmodule MonitoriaWeb do
       import Phoenix.HTML
       # Core UI components
       import MonitoriaWeb.CoreComponents
+      import MonitoriaWeb.AtendimentoComponents
 
       # Common modules used in templates
       alias Phoenix.LiveView.JS

@@ -23,14 +23,6 @@ end
 config :monitoria, MonitoriaWeb.Endpoint,
   http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
-if config_env() in [:dev, :test] do
-  config :monitoria, Monitoria.Repo,
-    username: System.get_env("MYSQL_USER", "root"),
-    password: System.get_env("MYSQL_PASSWORD", ""),
-    hostname: System.get_env("MYSQL_HOST", "127.0.0.1"),
-    port: String.to_integer(System.get_env("MYSQL_PORT", "3306"))
-end
-
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :monitoria, MonitoriaWeb.Endpoint,
@@ -80,8 +72,6 @@ if config_env() == :prod do
 
   host = System.get_env("PHX_HOST") || "example.com"
 
-  config :monitoria, :dns_cluster_query, System.get_env("DNS_CLUSTER_QUERY")
-
   config :monitoria, MonitoriaWeb.Endpoint,
     url: [host: host, port: 443, scheme: "https"],
     http: [
@@ -124,22 +114,4 @@ if config_env() == :prod do
   #       force_ssl: [hsts: true]
   #
   # Check `Plug.SSL` for all available options in `force_ssl`.
-
-  # ## Configuring the mailer
-  #
-  # In production you need to configure the mailer to use a different adapter.
-  # Here is an example configuration for Mailgun:
-  #
-  #     config :monitoria, Monitoria.Mailer,
-  #       adapter: Swoosh.Adapters.Mailgun,
-  #       api_key: System.get_env("MAILGUN_API_KEY"),
-  #       domain: System.get_env("MAILGUN_DOMAIN")
-  #
-  # Most non-SMTP adapters require an API client. Swoosh supports Req, Hackney,
-  # and Finch out-of-the-box. This configuration is typically done at
-  # compile-time in your config/prod.exs:
-  #
-  #     config :swoosh, :api_client, Swoosh.ApiClient.Req
-  #
-  # See https://swoosh.hexdocs.pm/Swoosh.html#module-installation for details.
 end
